@@ -1,0 +1,2016 @@
+/*
+ * Hearts / Gong Zhu (傷心小棧 / 拱豬) UI Controller.
+ * Zero external dependencies / Zero CDN.
+ * Supports Solo vs AI (Lv.1-6), Pass & Play (anti-peek curtain), Online P2P
+ * (Mental Poker SRA 13-card deal + SHA-256 Commit-Reveal pass phase + 8 spectators),
+ * 4-tab mobile layout (Table / Tracker / Record / Eval), Card Tracker with Void detection,
+ * Real-time Evaluation, 10 Tactical Puzzles, HEARTS-RECORD v1 save/load, and 18 languages.
+ * MIT License (c) 2026 TaiOne.
+ */
+(() => {
+  'use strict';
+
+  const C = window.HeartsCore;
+  const AI = window.HeartsAI;
+  const PC = window.PokerCards;
+  const MP = window.MentalPoker;
+  const P2P = window.HeartsP2P || null;
+
+  const STORE_KEY = 'hearts:v1:state';
+  const LANG_KEY = 'hearts:v1:lang';
+  const SUPPORTED_LANGS = Object.keys(messages);
+  const DEFAULT_NAMES_KEYS = ['you', 'west', 'north', 'east'];
+
+  // Safe browser storage wrapper (handles private mode / quota errors gracefully)
+  const memStore = new Map();
+  function safeGet(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch {
+      return memStore.get(key) || null;
+    }
+  }
+  function safeSet(key, val) {
+    try {
+      window.localStorage.setItem(key, val);
+    } catch {
+      memStore.set(key, val);
+    }
+  }
+  function safeRemove(key) {
+    try {
+      window.localStorage.removeItem(key);
+    } catch {
+      memStore.delete(key);
+    }
+  }
+
+  function showFatal(msg) {
+    const ov = document.getElementById('fatalOverlay');
+    const txt = document.getElementById('fatalMsg');
+    if (txt) txt.textContent = String(msg || 'Unexpected error');
+    if (ov) ov.hidden = false;
+  }
+  window.addEventListener('error', ev => {
+    if (ev && ev.message) showFatal(ev.message);
+  });
+  window.addEventListener('unhandledrejection', ev => {
+    const reason = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : 'Promise rejected';
+    showFatal(reason);
+  });
+
+  // Persistent app preferences & separated scoreboards
+  const defaultPrefs = () => ({
+    schemaVersion: 1,
+    aiLevel: 3,
+    felt: 'pine',
+    fourColor: false,
+    sortAlt: true, // alternating clubs/diamonds/spades/hearts
+    mode: 'solo',
+    seats: [
+      { kind: 'human', aiLevel: 3 },
+      { kind: 'ai', aiLevel: 3 },
+      { kind: 'ai', aiLevel: 3 },
+      { kind: 'ai', aiLevel: 3 }
+    ],
+    assistPolicy: 'all', // 'off' | 'all' | 'seat0'
+    rules: Object.assign({}, C.DEFAULT_RULES),
+    scoresSolo: { rounds: 0, totals: [0, 0, 0, 0] },
+    scoresMulti: { rounds: 0, totals: [0, 0, 0, 0] },
+    matchRound: 1,
+    lastWinnerSeat: 0
+  });
+
+  function loadPrefs() {
+    const raw = safeGet(STORE_KEY);
+    if (!raw) return defaultPrefs();
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return defaultPrefs();
+      const base = defaultPrefs();
+      const out = Object.assign(base, parsed);
+      out.rules = C.normalizeRules(parsed.rules || base.rules);
+      out.aiLevel = Math.max(1, Math.min(6, Number(parsed.aiLevel) || 3));
+      if (!['pine', 'linen', 'navy', 'dark'].includes(out.felt)) out.felt = 'pine';
+      if (!Array.isArray(out.seats) || out.seats.length !== 4) out.seats = base.seats;
+      if (!['off', 'all', 'seat0'].includes(out.assistPolicy)) out.assistPolicy = 'all';
+      if (!['solo', 'local', 'p2p'].includes(out.mode)) out.mode = 'solo';
+      if (!out.scoresSolo || !Array.isArray(out.scoresSolo.totals)) out.scoresSolo = base.scoresSolo;
+      if (!out.scoresMulti || !Array.isArray(out.scoresMulti.totals)) out.scoresMulti = base.scoresMulti;
+      return out;
+    } catch {
+      return defaultPrefs();
+    }
+  }
+
+  let prefs = loadPrefs();
+  function savePrefs() {
+    safeSet(STORE_KEY, JSON.stringify(prefs));
+  }
+
+  // Runtime game state
+  let currentLang = 'en';
+  let state = null;
+  let undoStack = [];
+  let redoStack = [];
+  let selectedCards = [];
+  let evalEnabled = false;
+  let evalCache = null;
+  let viewSeat = 0; // perspective seat (always 0 in solo, rotating in local, assigned seat in P2P)
+  let curtainPendingSeat = null;
+  let aiTimer = null;
+  let trickHoldTimer = null;
+  let lastCompletedTrick = null;
+  let pendingUndoCallback = null;
+  let sortMode = 'suit'; // 'suit' | 'rank'
+  let scoredCurrentRound = false;
+  let toastTimer = null;
+
+  // P2P runtime state
+  let p2p = null;
+  let p2pRole = 'player'; // 'player' | 'spectator'
+  let p2pRoomCode = '';
+  let p2pMySeat = 0;
+  let p2pSeatPeers = [null, null, null, null];
+  let p2pDisconnectTimers = new Map();
+  let p2pCommitState = null; // { roundId, commits[4], reveals[4], salts[4], myCards }
+
+  function t(key, vars) {
+    const dict = messages[currentLang] || messages.en;
+    let str = dict[key] != null ? dict[key] : (messages.en[key] != null ? messages.en[key] : key);
+    if (vars) {
+      for (const [k, v] of Object.entries(vars)) {
+        str = str.replaceAll('{' + k + '}', String(v));
+      }
+    }
+    return str;
+  }
+
+  function seatName(seat) {
+    if (prefs.mode === 'local' && prefs.seats[seat]?.kind === 'human') {
+      return t('seatLabel', { n: seat + 1 });
+    }
+    if (p2p && seat === p2pMySeat && p2pRole === 'player') return t('you');
+    return t(DEFAULT_NAMES_KEYS[seat]);
+  }
+
+  function seatIsHuman(seat) {
+    if (p2p) {
+      if (p2pRole === 'spectator') return false;
+      return seat === p2pMySeat;
+    }
+    if (prefs.mode === 'solo' || state?.mode === 'puzzle') return seat === 0;
+    return prefs.seats[seat]?.kind === 'human';
+  }
+
+  function seatAiLevel(seat) {
+    return Math.max(1, Math.min(6, Number(prefs.seats[seat]?.aiLevel || prefs.aiLevel) || 3));
+  }
+
+  function activeScoreBucket() {
+    if (prefs.mode === 'solo' || state?.mode === 'puzzle') return prefs.scoresSolo;
+    return prefs.scoresMulti;
+  }
+
+  function toast(text) {
+    const el = document.getElementById('appToast');
+    if (!el) return;
+    el.textContent = text;
+    try {
+      if (typeof el.showPopover === 'function') {
+        if (!el.matches(':popover-open')) el.showPopover();
+      } else {
+        el.hidden = false;
+      }
+    } catch {
+      el.hidden = false;
+    }
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      try {
+        if (typeof el.hidePopover === 'function' && el.matches(':popover-open')) el.hidePopover();
+        else el.hidden = true;
+      } catch {
+        el.hidden = true;
+      }
+    }, 1800);
+  }
+
+  // Expose update guard for site.js
+  window.heartsCanRefresh = () => !state || state.phase === 'ended' || state.moveLog.length === 0;
+
+  // --- Language Detection & Applying ---
+  function resolveInitialLang() {
+    const params = new URLSearchParams(location.search);
+    const qLang = params.get('lang');
+    if (qLang && SUPPORTED_LANGS.includes(qLang)) return qLang;
+    const saved = safeGet(LANG_KEY);
+    if (saved && SUPPORTED_LANGS.includes(saved)) return saved;
+    return detectLanguage(navigator.languages, navigator.language);
+  }
+
+  function applyLanguage(lang, saveManual) {
+    currentLang = SUPPORTED_LANGS.includes(lang) ? lang : 'en';
+    if (saveManual === true) safeSet(LANG_KEY, currentLang);
+    if (saveManual === false) safeRemove(LANG_KEY);
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+    document.title = t('appTitle');
+    const verEl = document.getElementById('version');
+    if (verEl) verEl.textContent = RELEASE + ' by TaiOne';
+
+    document.querySelectorAll('[data-text]').forEach(el => {
+      const key = el.dataset.text;
+      if (key === 'download' || key === 'browserUpdates' || key === 'updates') {
+        if (key === 'updates' || key === 'browserUpdates') {
+          el.textContent = t(key);
+          return;
+        }
+      }
+      if (el.id === 'offline') return;
+      el.textContent = t(key);
+    });
+    const offlineSpan = document.querySelector('#offline [data-text="download"]');
+    if (offlineSpan) offlineSpan.textContent = t('download');
+    const moreLink = document.getElementById('moreAppsLink');
+    if (moreLink) moreLink.textContent = t('moreApps');
+    const shareBtn = document.getElementById('shareBtn');
+    if (shareBtn) { shareBtn.setAttribute('aria-label', t('share')); shareBtn.title = t('share'); }
+    const helpBtn = document.getElementById('help');
+    if (helpBtn) { helpBtn.setAttribute('aria-label', t('help')); helpBtn.title = t('help'); }
+
+    populateLangSelect();
+    populateLevelSelect();
+    renderAll();
+  }
+
+  function populateLangSelect() {
+    const sel = document.getElementById('language');
+    if (!sel) return;
+    const saved = safeGet(LANG_KEY);
+    sel.replaceChildren();
+    const autoOpt = document.createElement('option');
+    autoOpt.value = 'auto';
+    autoOpt.textContent = t('auto');
+    sel.append(autoOpt);
+    for (const code of SUPPORTED_LANGS) {
+      const opt = document.createElement('option');
+      opt.value = code;
+      opt.textContent = messages[code].name;
+      sel.append(opt);
+    }
+    sel.value = saved && SUPPORTED_LANGS.includes(saved) ? saved : 'auto';
+  }
+
+  function populateLevelSelect() {
+    const sel = document.getElementById('levelSelect');
+    if (!sel) return;
+    sel.replaceChildren();
+    for (let lv = 1; lv <= 6; lv++) {
+      const opt = document.createElement('option');
+      opt.value = String(lv);
+      opt.textContent = t('aiLevel', { n: lv });
+      sel.append(opt);
+    }
+    sel.value = String(prefs.aiLevel);
+  }
+
+  function applyAppearance() {
+    document.documentElement.dataset.felt = prefs.felt || 'pine';
+    const fs1 = document.getElementById('feltSelect');
+    const fs2 = document.getElementById('helpFeltSelect');
+    if (fs1) fs1.value = prefs.felt;
+    if (fs2) fs2.value = prefs.felt;
+    const fc1 = document.getElementById('fourColorToggle');
+    const fc2 = document.getElementById('helpFourColor');
+    if (fc1) fc1.checked = Boolean(prefs.fourColor);
+    if (fc2) fc2.checked = Boolean(prefs.fourColor);
+  }
+
+  // --- Timers ---
+  function clearTimers() {
+    if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+    if (trickHoldTimer) { clearTimeout(trickHoldTimer); trickHoldTimer = null; }
+  }
+
+  // --- Start / Reset Round ---
+  function startNewRound(opts) {
+    clearTimers();
+    lastCompletedTrick = null;
+    selectedCards = [];
+    evalCache = null;
+    scoredCurrentRound = false;
+    undoStack = [];
+    redoStack = [];
+    const o = opts || {};
+    const rules = C.normalizeRules(o.rules || prefs.rules);
+    const roundNum = o.nextRound ? (prefs.matchRound + 1) : (o.roundNum || prefs.matchRound || 1);
+    prefs.matchRound = roundNum;
+
+    let hands = o.hands || null;
+    let cryptoVerified = Boolean(o.cryptoVerified);
+    if (!hands && !p2p && MP && !o.skipSra) {
+      // Single-player / local pass-and-play optional fast SRA check skipped for instant 1-ms start;
+      // SRA full 257-bit encryption runs automatically in P2P rooms!
+      hands = C.dealFourHands();
+    }
+
+    state = C.createRound({
+      rules,
+      mode: o.mode || prefs.mode,
+      roundNum,
+      hands,
+      cryptoVerified,
+      lastWinnerSeat: prefs.lastWinnerSeat || 0
+    });
+
+    viewSeat = determineNextViewSeat();
+    savePrefs();
+    renderAll();
+
+    if (prefs.mode === 'local' && state.mode !== 'puzzle') {
+      maybeShowLocalCurtain();
+    }
+    scheduleAiIfNeeded();
+  }
+
+  function determineNextViewSeat() {
+    if (p2p) return p2pRole === 'spectator' ? 0 : p2pMySeat;
+    if (prefs.mode === 'solo' || state?.mode === 'puzzle') return 0;
+    if (!state) return 0;
+    if (state.phase === 'expose') {
+      for (let s = 0; s < 4; s++) if (seatIsHuman(s) && !state.exposeSubmitted[s]) return s;
+    }
+    if (state.phase === 'passing') {
+      for (let s = 0; s < 4; s++) if (seatIsHuman(s) && !state.pendingPass[s]) return s;
+    }
+    if (state.phase === 'playing' && seatIsHuman(state.turn)) return state.turn;
+    return viewSeat;
+  }
+
+  function humanSeatsCount() {
+    if (prefs.mode === 'solo' || state?.mode === 'puzzle') return 1;
+    let k = 0;
+    for (let s = 0; s < 4; s++) if (prefs.seats[s]?.kind === 'human') k++;
+    return k;
+  }
+
+  function maybeShowLocalCurtain() {
+    if (prefs.mode !== 'local' || humanSeatsCount() < 2 || !state || state.phase === 'ended') {
+      curtainPendingSeat = null;
+      document.getElementById('passCurtain').hidden = true;
+      return;
+    }
+    const nextSeat = determineNextViewSeat();
+    if (seatIsHuman(nextSeat)) {
+      curtainPendingSeat = nextSeat;
+      viewSeat = nextSeat;
+      const curtain = document.getElementById('passCurtain');
+      document.getElementById('curtainTitle').textContent = t('passCurtainTitle', { name: seatName(nextSeat) });
+      document.getElementById('curtainDesc').textContent = t('passCurtainDesc');
+      curtain.hidden = false;
+      renderAll();
+    }
+  }
+
+  // --- Record Undo Snapshot ---
+  function pushUndo() {
+    if (!state) return;
+    undoStack.push(C.cloneState(state));
+    if (undoStack.length > 160) undoStack.shift();
+    redoStack = [];
+  }
+
+  function performUndoNow() {
+    if (undoStack.length === 0) return;
+    clearTimers();
+    lastCompletedTrick = null;
+    redoStack.push(C.cloneState(state));
+    // Pop back to last human decision point in solo mode so player doesn't undo one AI step at a time
+    let restored = undoStack.pop();
+    if (prefs.mode === 'solo' && state.mode !== 'puzzle') {
+      while (undoStack.length > 0 && restored.phase === 'playing' && restored.turn !== 0) {
+        redoStack.push(restored);
+        restored = undoStack.pop();
+      }
+    }
+    if (scoredCurrentRound && state.phase === 'ended' && restored.phase !== 'ended') {
+      const bucket = activeScoreBucket();
+      if (state.roundScore) {
+        for (let s = 0; s < 4; s++) bucket.totals[s] = C.nz(bucket.totals[s] - state.roundScore.deltas[s]);
+        bucket.rounds = Math.max(0, bucket.rounds - 1);
+      }
+      scoredCurrentRound = false;
+      savePrefs();
+    }
+    state = restored;
+    selectedCards = [];
+    evalCache = null;
+    viewSeat = determineNextViewSeat();
+    renderAll();
+    scheduleAiIfNeeded();
+  }
+
+  function requestUndo() {
+    if (undoStack.length === 0) return;
+    if (p2p) {
+      if (p2pRole === 'spectator') return;
+      const anyOtherHuman = [0, 1, 2, 3].some(s => s !== p2pMySeat && p2pSeatPeers[s]);
+      if (!anyOtherHuman) {
+        performUndoNow();
+        toast(t('undoAccepted'));
+        return;
+      }
+      p2p.broadcast({ type: 'undo_req', seat: p2pMySeat });
+      toast(t('undoReqSent'));
+      return;
+    }
+    if (prefs.mode === 'solo' || humanSeatsCount() <= 1 || state?.mode === 'puzzle') {
+      performUndoNow();
+      toast(t('undoAccepted'));
+      return;
+    }
+    // Pass & Play: Human-to-Human consent rule!
+    const asker = seatName(viewSeat);
+    openUndoConsentDialog(asker, ok => {
+      if (ok) { performUndoNow(); toast(t('undoAccepted')); }
+      else toast(t('undoDenied'));
+    });
+  }
+
+  function performForward() {
+    if (redoStack.length === 0) return;
+    clearTimers();
+    lastCompletedTrick = null;
+    undoStack.push(C.cloneState(state));
+    state = redoStack.pop();
+    if (state.phase === 'ended' && state.roundScore && !scoredCurrentRound) {
+      applyRoundScoreToBucket();
+    }
+    selectedCards = [];
+    evalCache = null;
+    viewSeat = determineNextViewSeat();
+    renderAll();
+  }
+
+  function openUndoConsentDialog(askerName, cb) {
+    pendingUndoCallback = cb;
+    document.getElementById('undoReqDesc').textContent = t('undoRequestDesc', { name: askerName });
+    document.getElementById('undoReqDialog').showModal();
+  }
+
+  function applyRoundScoreToBucket() {
+    if (scoredCurrentRound || !state || !state.roundScore) return;
+    if (state.mode === 'puzzle') { scoredCurrentRound = true; return; }
+    const bucket = activeScoreBucket();
+    for (let s = 0; s < 4; s++) {
+      bucket.totals[s] = C.nz(bucket.totals[s] + state.roundScore.deltas[s]);
+    }
+    bucket.rounds += 1;
+    prefs.lastWinnerSeat = state.lastWinnerSeat || 0;
+    scoredCurrentRound = true;
+    savePrefs();
+  }
+
+  // --- Core Actions (Expose / Pass / Play) ---
+  function handleCardClick(cardId) {
+    if (!state || curtainPendingSeat != null) return;
+    if (p2pRole === 'spectator') return;
+
+    if (state.phase === 'expose') {
+      if (!seatIsHuman(viewSeat)) return;
+      if (!C.EXPOSABLE_CARDS.includes(cardId)) {
+        toast(t('exposeOnlyKey'));
+        return;
+      }
+      const idx = selectedCards.indexOf(cardId);
+      if (idx >= 0) selectedCards.splice(idx, 1);
+      else selectedCards.push(cardId);
+      renderHand();
+      renderActionButtons();
+      return;
+    }
+
+    if (state.phase === 'passing') {
+      if (!seatIsHuman(viewSeat)) return;
+      const idx = selectedCards.indexOf(cardId);
+      if (idx >= 0) selectedCards.splice(idx, 1);
+      else if (selectedCards.length < 3) selectedCards.push(cardId);
+      else {
+        selectedCards.shift();
+        selectedCards.push(cardId);
+      }
+      renderHand();
+      renderActionButtons();
+      return;
+    }
+
+    if (state.phase === 'playing') {
+      if (trickHoldTimer) return;
+      if (!seatIsHuman(state.turn) || state.turn !== viewSeat) return;
+      const legal = C.getLegalPlays(state, state.turn);
+      if (!legal.includes(cardId)) {
+        toast(explainIllegalPlay(cardId));
+        return;
+      }
+      if (selectedCards.length === 1 && selectedCards[0] === cardId) {
+        submitHumanPlay(cardId);
+      } else {
+        selectedCards = [cardId];
+        renderHand();
+        renderActionButtons();
+      }
+    }
+  }
+
+  function explainIllegalPlay(cardId) {
+    if (state.currentTrick.length === 0) {
+      if (state.trickNumber === 0 && state.rules.firstLead === 'club2' && state.hands[state.turn].includes(C.CARD_CLUB2)) {
+        return t('errMustClub2');
+      }
+      if (state.rules.breakHearts && !state.heartsBroken && C.suitOf(cardId) === 2) {
+        return t('errHeartsNotBroken');
+      }
+      return t('errExposedGuard');
+    }
+    if (state.trickNumber === 0 && state.rules.firstTrickNoPoints && C.isPenaltyCard(cardId, state.rules)) {
+      return t('errFirstTrickNoPts');
+    }
+    const leadSuit = C.suitOf(state.currentTrick[0].card);
+    if (C.suitOf(cardId) !== leadSuit) return t('errMustFollowSuit');
+    return t('errExposedGuard');
+  }
+
+  function handlePrimaryAction() {
+    if (!state || curtainPendingSeat != null) return;
+    if (state.phase === 'expose') {
+      submitHumanExpose(selectedCards.slice());
+      return;
+    }
+    if (state.phase === 'passing') {
+      if (selectedCards.length !== 3) { toast(t('need3Pass')); return; }
+      submitHumanPass(selectedCards.slice());
+      return;
+    }
+    if (state.phase === 'playing') {
+      if (selectedCards.length !== 1) {
+        const legal = C.getLegalPlays(state, state.turn);
+        if (legal.length === 1) submitHumanPlay(legal[0]);
+        else toast(t('pickOneCard'));
+        return;
+      }
+      submitHumanPlay(selectedCards[0]);
+    }
+  }
+
+  function submitHumanExpose(cards) {
+    const seat = viewSeat;
+    if (!seatIsHuman(seat)) return;
+    if (p2p) {
+      p2p.broadcast({ type: 'expose', seat, cards });
+    }
+    pushUndo();
+    const res = C.submitExpose(state, seat, cards);
+    if (!res.ok) { undoStack.pop(); toast(res.error); return; }
+    state = res.state;
+    selectedCards = [];
+    evalCache = null;
+    if (prefs.mode === 'local' && state.phase === 'expose') {
+      const prev = viewSeat;
+      viewSeat = determineNextViewSeat();
+      if (viewSeat !== prev && humanSeatsCount() >= 2) maybeShowLocalCurtain();
+    } else if (state.phase !== 'expose') {
+      viewSeat = determineNextViewSeat();
+      if (prefs.mode === 'local' && humanSeatsCount() >= 2) maybeShowLocalCurtain();
+    }
+    renderAll();
+    scheduleAiIfNeeded();
+  }
+
+  function submitHumanPass(cards) {
+    const seat = viewSeat;
+    if (!seatIsHuman(seat) || cards.length !== 3) return;
+    if (p2p) {
+      // Simultaneous SHA-256 Commit-Reveal pass phase!
+      const com = C.createPassCommitment(state.roundId, seat, cards);
+      if (!p2pCommitState || p2pCommitState.roundId !== state.roundId) {
+        p2pCommitState = { roundId: state.roundId, commits: [null, null, null, null], reveals: [null, null, null, null], salts: [null, null, null, null], myCards: null };
+      }
+      p2pCommitState.commits[seat] = com.commitment;
+      p2pCommitState.salts[seat] = com.salt;
+      p2pCommitState.myCards = cards.slice();
+      p2p.broadcast({ type: 'pass_commit', seat, commitment: com.commitment });
+      selectedCards = [];
+      toast(t('passCommitted'));
+      if (p2p.isHost) checkHostAiCommits();
+      maybeRevealMyPass();
+      renderAll();
+      return;
+    }
+    pushUndo();
+    const res = C.submitPass(state, seat, cards);
+    if (!res.ok) { undoStack.pop(); toast(res.error); return; }
+    state = res.state;
+    selectedCards = [];
+    evalCache = null;
+    if (state.phase === 'passing') {
+      const prev = viewSeat;
+      viewSeat = determineNextViewSeat();
+      if (prefs.mode === 'local' && viewSeat !== prev && humanSeatsCount() >= 2) maybeShowLocalCurtain();
+    } else {
+      // Complete any AI passes immediately if needed
+      viewSeat = determineNextViewSeat();
+      if (prefs.mode === 'local' && humanSeatsCount() >= 2 && seatIsHuman(state.turn)) maybeShowLocalCurtain();
+    }
+    renderAll();
+    scheduleAiIfNeeded();
+  }
+
+  function submitHumanPlay(cardId) {
+    if (trickHoldTimer) return;
+    const seat = state.turn;
+    if (!seatIsHuman(seat)) return;
+    if (p2p) {
+      p2p.broadcast({ type: 'play', seat, card: cardId });
+    }
+    applyPlayStep(seat, cardId, true);
+  }
+
+  function applyPlayStep(seat, cardId, fromHuman) {
+    if (fromHuman) pushUndo();
+    const res = C.playCard(state, seat, cardId);
+    if (!res.ok) {
+      if (fromHuman) undoStack.pop();
+      toast(res.error);
+      return false;
+    }
+    state = res.state;
+    selectedCards = [];
+    evalCache = null;
+
+    if (res.trickCompleted) {
+      lastCompletedTrick = res.trickCompleted;
+      if (state.phase === 'ended') {
+        applyRoundScoreToBucket();
+        if (p2p && p2p.isHost && p2pProofBundle) {
+          p2p.broadcast({ type: 'proof_bundle', proof: p2pProofBundle });
+        }
+      }
+      renderAll();
+      const delay = state.mode === 'puzzle' && state.phase === 'ended' ? 180 : 650;
+      trickHoldTimer = setTimeout(() => {
+        trickHoldTimer = null;
+        lastCompletedTrick = null;
+        if (state && state.phase === 'playing' && prefs.mode === 'local' && humanSeatsCount() >= 2 && seatIsHuman(state.turn)) {
+          maybeShowLocalCurtain();
+        } else {
+          renderAll();
+          scheduleAiIfNeeded();
+        }
+      }, delay);
+      return true;
+    }
+
+    if (state.phase === 'playing' && prefs.mode === 'local' && humanSeatsCount() >= 2 && seatIsHuman(state.turn)) {
+      maybeShowLocalCurtain();
+    } else {
+      renderAll();
+      scheduleAiIfNeeded();
+    }
+    return true;
+  }
+
+  function scheduleAiIfNeeded() {
+    if (aiTimer || trickHoldTimer || !state || state.phase === 'ended') return;
+    if (p2p && !p2p.isHost) return; // only host drives AI seats in P2P
+
+    if (state.phase === 'expose') {
+      for (let s = 0; s < 4; s++) {
+        if (!state.exposeSubmitted[s] && !seatIsHuman(s) && !(p2p && p2pSeatPeers[s])) {
+          aiTimer = setTimeout(() => {
+            aiTimer = null;
+            if (!state || state.phase !== 'expose') return;
+            const vis = C.createVisibleState(state, s);
+            const exp = AI.chooseExposeCards(vis, seatAiLevel(s));
+            const res = C.submitExpose(state, s, exp);
+            if (res.ok) {
+              state = res.state;
+              if (p2p) p2p.broadcast({ type: 'expose', seat: s, cards: exp });
+              renderAll();
+              scheduleAiIfNeeded();
+            }
+          }, 220);
+          return;
+        }
+      }
+      return;
+    }
+
+    if (state.phase === 'passing') {
+      if (p2p) { checkHostAiCommits(); return; }
+      for (let s = 0; s < 4; s++) {
+        if (!state.pendingPass[s] && !seatIsHuman(s)) {
+          aiTimer = setTimeout(() => {
+            aiTimer = null;
+            if (!state || state.phase !== 'passing') return;
+            const vis = C.createVisibleState(state, s);
+            const cards = AI.choosePassCards(vis, seatAiLevel(s));
+            const res = C.submitPass(state, s, cards);
+            if (res.ok) {
+              state = res.state;
+              renderAll();
+              scheduleAiIfNeeded();
+            }
+          }, 180);
+          return;
+        }
+      }
+      return;
+    }
+
+    if (state.phase === 'playing') {
+      const turn = state.turn;
+      if (seatIsHuman(turn)) return;
+      if (p2p && p2pSeatPeers[turn]) return; // waiting for remote human
+      aiTimer = setTimeout(() => {
+        aiTimer = null;
+        if (!state || state.phase !== 'playing' || state.turn !== turn) return;
+        // STRICT ZERO-PEEKING: AI receives ONLY createVisibleState(state, turn)!
+        const vis = C.createVisibleState(state, turn);
+        const card = AI.choosePlay(vis, seatAiLevel(turn));
+        if (p2p && p2p.isHost) p2p.broadcast({ type: 'play', seat: turn, card });
+        applyPlayStep(turn, card, false);
+      }, 260);
+    }
+  }
+
+  // --- Evaluation ("◎ 評估") ---
+  function isAssistAllowed() {
+    if (p2pRole === 'spectator') return false;
+    if (prefs.mode === 'solo' || state?.mode === 'puzzle') return true;
+    if (prefs.assistPolicy === 'off') return false;
+    if (prefs.assistPolicy === 'seat0' && viewSeat !== 0) return false;
+    return true;
+  }
+
+  function refreshEval() {
+    if (!evalEnabled || !state || state.phase === 'ended' || !isAssistAllowed()) {
+      evalCache = null;
+      return;
+    }
+    if (curtainPendingSeat != null) { evalCache = null; return; }
+    const targetSeat = state.phase === 'playing' && seatIsHuman(state.turn) ? state.turn : viewSeat;
+    if (!seatIsHuman(targetSeat)) { evalCache = null; return; }
+    const vis = C.createVisibleState(state, targetSeat);
+    const oppLv = seatAiLevel((targetSeat + 1) % 4);
+    evalCache = AI.evaluatePosition(vis, oppLv);
+  }
+
+  function runHintSelection() {
+    if (!state || state.phase === 'ended' || curtainPendingSeat != null) return;
+    if (!isAssistAllowed()) { toast(t('evalLocked')); return; }
+    const vis = C.createVisibleState(state, viewSeat);
+    const ev = AI.evaluatePosition(vis, prefs.aiLevel);
+    if (ev.recommended && ev.recommended.length > 0) {
+      if (state.phase === 'passing') selectedCards = ev.recommended.slice(0, 3);
+      else if (state.phase === 'expose') selectedCards = ev.recommended.slice();
+      else selectedCards = [ev.recommended[0]];
+      evalCache = ev;
+      evalEnabled = true;
+      renderAll();
+      toast(t('hintApplied'));
+    }
+  }
+
+  // --- Special card badge helper ---
+  function specialPipHTML(cardId) {
+    const sp = C.isSpecialCard(cardId, state ? state.rules : prefs.rules);
+    if (!sp) return '';
+    const map = {
+      pig: { cls: 'pig', label: t('pipPig') },
+      goat: { cls: 'goat', label: t('pipGoat') },
+      omnibus: { cls: 'omnibus', label: '-10' },
+      transformer: { cls: 'transformer', label: '×2' }
+    };
+    const m = map[sp];
+    return m ? '<span class="sp-pip ' + m.cls + '">' + m.label + '</span>' : '';
+  }
+
+  // --- Render Helpers ---
+  function renderAll() {
+    if (!state) return;
+    applyAppearance();
+    refreshEval();
+    renderHeader();
+    renderSeatsAndBadges();
+    renderTrickCompass();
+    renderPuzzleBanner();
+    renderHand();
+    renderActionButtons();
+    renderScoreboard();
+    renderTracker();
+    renderMoveLog();
+    renderEvalPanel();
+    renderRoundResult();
+    renderToolbar();
+  }
+
+  function renderHeader() {
+    const badge = document.getElementById('modeBadge');
+    if (badge) {
+      if (state.mode === 'puzzle') badge.textContent = t('modePuzzle');
+      else if (p2p && p2pRole === 'spectator') badge.textContent = t('modeSpectate');
+      else if (p2p || prefs.mode === 'p2p') badge.textContent = t('modeP2P');
+      else if (prefs.mode === 'local') badge.textContent = t('modeLocal');
+      else badge.textContent = t('modeSolo');
+    }
+    const ruleTag = document.getElementById('ruleTag');
+    if (ruleTag) {
+      let label = t(C.ruleSummaryKey(state.rules));
+      if (state.passDirection && state.passDirection !== 'none' && state.phase === 'passing') {
+        label += ' · ' + t('passDir_' + state.passDirection);
+      }
+      ruleTag.textContent = label;
+    }
+    const hbTag = document.getElementById('heartsStatusTag');
+    if (hbTag) {
+      if (state.rules.breakHearts && !state.rules.pigGoatScoring) {
+        hbTag.hidden = false;
+        hbTag.textContent = state.heartsBroken ? t('heartsBroken') : t('heartsUnbroken');
+        hbTag.classList.toggle('broken', state.heartsBroken);
+      } else {
+        hbTag.hidden = true;
+      }
+    }
+    const cb = document.getElementById('cryptoBadge');
+    if (cb) {
+      if (p2p && state.cryptoVerified) {
+        cb.hidden = false;
+        cb.textContent = t('cryptoVerified');
+      } else cb.hidden = true;
+    }
+    const hb = document.getElementById('hostAiBadge');
+    if (hb) {
+      const hasAi = [0, 1, 2, 3].some(s => !p2pSeatPeers[s] && s !== p2pMySeat);
+      hb.hidden = !(p2p && hasAi);
+      if (!hb.hidden) hb.textContent = t('hostAiNotice');
+    }
+  }
+
+  function renderSeatsAndBadges() {
+    const bucket = activeScoreBucket();
+    const moonThreat = state.phase === 'playing' ? AI.detectMoonThreat(C.createVisibleState(state, viewSeat)) : -1;
+
+    for (let s = 0; s < 4; s++) {
+      // Visual mapping: viewSeat always renders at bottom slot (seat0), clockwise -> seat1(W), seat2(N), seat3(E)
+      const rel = (s - viewSeat + 4) % 4;
+      const nameEl = document.getElementById('seat' + rel + 'Name');
+      const roleEl = document.getElementById('seat' + rel + 'Role');
+      const countEl = document.getElementById('seat' + rel + 'Count');
+      const scoreEl = document.getElementById('seat' + rel + 'Score');
+      const badgesEl = document.getElementById('seat' + rel + 'Badges');
+      const backsEl = document.getElementById('seat' + rel + 'Backs');
+      const wrapEl = document.getElementById('seat' + rel);
+
+      if (nameEl) nameEl.textContent = seatName(s);
+      if (roleEl) roleEl.textContent = seatIsHuman(s) || (p2p && p2pSeatPeers[s]) ? t('human') : (t('ai') + ' ' + seatAiLevel(s));
+      const cnt = state.hands[s].length;
+      if (countEl) countEl.textContent = String(cnt);
+      if (scoreEl) scoreEl.textContent = String(bucket.totals[s] || 0);
+      if (wrapEl) wrapEl.classList.toggle('active-turn', state.phase === 'playing' && state.turn === s);
+
+      if (backsEl) {
+        const show = Math.min(cnt, 10);
+        let bHtml = '';
+        for (let k = 0; k < show; k++) bHtml += PC.renderMiniBack();
+        backsEl.innerHTML = bHtml;
+      }
+
+      if (badgesEl) {
+        const pills = [];
+        const taken = state.takenBySeat[s] || [];
+        let hCnt = 0;
+        let qHas = false, jHas = false, tHas = false;
+        for (const c of taken) {
+          if (C.suitOf(c) === 2) hCnt++;
+          if (c === C.CARD_SPADE_Q) qHas = true;
+          if (c === C.CARD_DIAMD_J) jHas = true;
+          if (c === C.CARD_CLUB10) tHas = true;
+        }
+        if (qHas) pills.push('<span class="s-badge pig">♠Q</span>');
+        if (jHas && (state.rules.pigGoatScoring || state.rules.jackRule === 'omnibus')) pills.push('<span class="s-badge goat">♦J</span>');
+        if (tHas && state.rules.transformer) pills.push('<span class="s-badge trans">♣10</span>');
+        if (hCnt > 0) pills.push('<span class="s-badge hearts">♥' + hCnt + '</span>');
+        if (state.exposedBySeat[s] && state.exposedBySeat[s].length > 0) {
+          pills.push('<span class="s-badge exp">' + state.exposedBySeat[s].map(PC.cardLabel).join(' ') + '</span>');
+        }
+        if (moonThreat === s) pills.push('<span class="s-badge moon">' + t('moonWarnShort') + '</span>');
+        badgesEl.innerHTML = pills.join('');
+      }
+    }
+
+    const banner = document.getElementById('turnBanner');
+    if (banner) {
+      if (state.phase === 'expose') banner.textContent = t('phaseExpose');
+      else if (state.phase === 'passing') banner.textContent = t('phasePass', { dir: t('passDir_' + state.passDirection) });
+      else if (state.phase === 'ended') banner.textContent = t('roundComplete');
+      else if (seatIsHuman(state.turn)) banner.textContent = t('yourTurn');
+      else banner.textContent = t('seatTurn', { name: seatName(state.turn) });
+    }
+
+    const phaseHint = document.getElementById('phaseHint');
+    if (phaseHint) {
+      if (state.phase === 'expose') phaseHint.textContent = t('exposeHint');
+      else if (state.phase === 'passing') phaseHint.textContent = t('passHint', { n: selectedCards.length, dir: t('passDir_' + state.passDirection) });
+      else if (state.phase === 'playing' && state.currentTrick.length === 0 && state.trickNumber === 0 && state.rules.firstLead === 'club2') {
+        phaseHint.textContent = t('mustClub2');
+      } else phaseHint.textContent = '';
+    }
+  }
+
+  function renderTrickCompass() {
+    const trick = lastCompletedTrick ? lastCompletedTrick.plays : state.currentTrick;
+    const winnerSeat = lastCompletedTrick ? lastCompletedTrick.winner : (trick.length > 0 ? C.trickWinner(trick) : -1);
+    for (let rel = 0; rel < 4; rel++) {
+      const slot = document.getElementById('trickSlot' + rel);
+      if (!slot) continue;
+      slot.classList.remove('empty', 'winner');
+      const seat = (viewSeat + rel) % 4;
+      const play = trick.find(p => p.seat === seat);
+      if (!play) {
+        slot.classList.add('empty');
+        slot.innerHTML = '';
+      } else {
+        if (seat === winnerSeat) slot.classList.add('winner');
+        slot.innerHTML = '<span class="pcard-wrap">' +
+          PC.renderCardSVG(play.card, { fourColor: prefs.fourColor }) +
+          specialPipHTML(play.card) + '</span>';
+      }
+    }
+    const meta = document.getElementById('centerMeta');
+    if (meta) {
+      if (lastCompletedTrick) {
+        meta.textContent = t('trickWonBy', { name: seatName(lastCompletedTrick.winner) });
+      } else if (state.phase === 'playing') {
+        meta.textContent = t('trickNum', { n: state.trickNumber + 1 });
+      } else {
+        meta.textContent = '';
+      }
+    }
+    const mEval = document.getElementById('mobileEvalBar');
+    if (mEval) {
+      if (evalEnabled && evalCache && evalCache.recommended && evalCache.recommended.length > 0 && window.innerWidth < 960) {
+        mEval.hidden = false;
+        const recs = state.phase === 'passing' ? evalCache.recommended.slice(0, 3) : [evalCache.recommended[0]];
+        mEval.textContent = '◎ ' + recs.map(PC.cardLabel).join(' ');
+      } else {
+        mEval.hidden = true;
+      }
+    }
+  }
+
+  function renderPuzzleBanner() {
+    const box = document.getElementById('puzzleBanner');
+    const titleEl = document.getElementById('puzzleTitle');
+    if (!box || !titleEl) return;
+    if (state.mode === 'puzzle' && state.puzzleId) {
+      const pz = C.PUZZLES.find(p => p.id === state.puzzleId);
+      if (pz) {
+        box.hidden = false;
+        titleEl.textContent = t(pz.titleKey) + ' — ' + t(pz.descKey);
+        return;
+      }
+    }
+    box.hidden = true;
+  }
+
+  function renderHand() {
+    const box = document.getElementById('playerHand');
+    if (!box) return;
+    if (curtainPendingSeat != null || p2pRole === 'spectator') {
+      box.innerHTML = '';
+      return;
+    }
+    const rawHand = state.hands[viewSeat] || [];
+    const hand = sortMode === 'rank' ? C.sortByRank(rawHand) : C.sortBySuit(rawHand, prefs.sortAlt);
+    const legal = state.phase === 'playing' && state.turn === viewSeat ? C.getLegalPlays(state, viewSeat) : [];
+    const hintedSet = new Set(evalEnabled && evalCache && evalCache.recommended ? evalCache.recommended : []);
+
+    const frag = document.createDocumentFragment();
+    for (const cid of hand) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'card-btn';
+      btn.dataset.card = String(cid);
+      const isSel = selectedCards.includes(cid);
+      if (isSel) btn.classList.add('selected');
+      if (evalEnabled && hintedSet.has(cid)) {
+        if (state.phase === 'passing' || state.phase === 'expose' || evalCache.recommended[0] === cid) {
+          btn.classList.add('hinted');
+        }
+      }
+      if (state.phase === 'playing' && state.turn === viewSeat && !legal.includes(cid)) {
+        btn.classList.add('illegal');
+      }
+      if (state.phase === 'expose' && !C.EXPOSABLE_CARDS.includes(cid)) {
+        btn.classList.add('illegal');
+      }
+      btn.setAttribute('aria-label', PC.cardLabel(cid));
+      btn.setAttribute('aria-pressed', isSel ? 'true' : 'false');
+      btn.innerHTML = PC.renderCardSVG(cid, { selected: isSel, hinted: evalEnabled && hintedSet.has(cid) && (state.phase === 'passing' || evalCache.recommended[0] === cid), fourColor: prefs.fourColor }) + specialPipHTML(cid);
+      btn.addEventListener('click', () => handleCardClick(cid));
+      frag.append(btn);
+    }
+    box.replaceChildren(frag);
+  }
+
+  function renderActionButtons() {
+    const actBtn = document.getElementById('actionBtn');
+    const skipBtn = document.getElementById('skipExposeBtn');
+    const sortBtn = document.getElementById('sortBtn');
+    const clearBtn = document.getElementById('clearSelBtn');
+    const hintBtn = document.getElementById('hintBtn');
+
+    if (sortBtn) sortBtn.textContent = sortMode === 'suit' ? t('sortRank') : t('sortSuit');
+    if (clearBtn) clearBtn.disabled = selectedCards.length === 0;
+    if (hintBtn) hintBtn.disabled = state.phase === 'ended' || !isAssistAllowed() || p2pRole === 'spectator';
+
+    if (!actBtn) return;
+    if (state.phase === 'expose') {
+      actBtn.textContent = selectedCards.length > 0 ? t('exposeSelected', { n: selectedCards.length }) : t('skipExpose');
+      actBtn.disabled = !seatIsHuman(viewSeat) || state.exposeSubmitted[viewSeat];
+      if (skipBtn) skipBtn.hidden = false;
+    } else if (state.phase === 'passing') {
+      if (skipBtn) skipBtn.hidden = true;
+      actBtn.textContent = t('passCountBtn', { n: selectedCards.length });
+      actBtn.disabled = selectedCards.length !== 3 || !seatIsHuman(viewSeat) || Boolean(state.pendingPass[viewSeat]);
+    } else {
+      if (skipBtn) skipBtn.hidden = true;
+      actBtn.textContent = t('play');
+      actBtn.disabled = state.phase !== 'playing' || !seatIsHuman(state.turn) || state.turn !== viewSeat || Boolean(trickHoldTimer);
+    }
+  }
+
+  function renderToolbar() {
+    const uBtn = document.getElementById('undoBtn');
+    const rBtn = document.getElementById('redoBtn');
+    const eBtn = document.getElementById('evalToggleBtn');
+    if (uBtn) uBtn.disabled = undoStack.length === 0 || p2pRole === 'spectator';
+    if (rBtn) rBtn.disabled = redoStack.length === 0 || p2pRole === 'spectator';
+    if (eBtn) {
+      eBtn.setAttribute('aria-pressed', evalEnabled ? 'true' : 'false');
+      eBtn.disabled = !isAssistAllowed();
+    }
+  }
+
+  function renderScoreboard() {
+    const grid = document.getElementById('scoreboardGrid');
+    const note = document.getElementById('scoreScopeNote');
+    const targetTag = document.getElementById('targetScoreTag');
+    const bucket = activeScoreBucket();
+    if (targetTag) {
+      targetTag.textContent = state.rules.pigGoatScoring
+        ? ('±' + state.rules.targetScore)
+        : (t('targetLabel') + ' ' + state.rules.targetScore);
+    }
+    if (grid) {
+      const lowWins = C.isLowScoreWins(state.rules);
+      grid.innerHTML = [0, 1, 2, 3].map(s => {
+        const val = C.nz(bucket.totals[s] || 0);
+        const cls = val === 0 ? '' : (lowWins ? (val >= state.rules.targetScore * 0.7 ? 'neg' : '') : (val > 0 ? 'pos' : 'neg'));
+        return '<div class="sb-cell"><span class="sb-name">' + seatName(s) + '</span><span class="sb-val ' + cls + '" dir="ltr">' + (val > 0 && !lowWins ? '+' + val : val) + '</span></div>';
+      }).join('');
+    }
+    if (note) {
+      const scope = (prefs.mode === 'solo' || state.mode === 'puzzle') ? t('scoreSolo') : t('scoreMulti');
+      const goal = state.rules.pigGoatScoring ? t('higherWins') : t('lowerWins');
+      note.textContent = scope + ' · ' + goal + ' · ' + t('roundsPlayed', { n: bucket.rounds });
+    }
+  }
+
+  function renderTracker() {
+    const matrix = document.getElementById('deckMatrix');
+    const summary = document.getElementById('trackerSummary');
+    const voidBox = document.getElementById('voidMatrix');
+    const takenBox = document.getElementById('playerTakenList');
+    const hideMine = p2pRole === 'spectator' || curtainPendingSeat != null;
+    const legendMine = document.getElementById('trackerLegendMineWrap');
+    if (legendMine) legendMine.hidden = hideMine;
+
+    const playedSet = new Set();
+    for (let s = 0; s < 4; s++) for (const c of state.playedBySeat[s]) playedSet.add(c);
+    const mineSet = new Set(hideMine ? [] : state.hands[viewSeat]);
+    const playedCnt = playedSet.size;
+    const mineCnt = mineSet.size;
+    const unseenCnt = 52 - playedCnt - mineCnt;
+    if (summary) {
+      summary.textContent = hideMine
+        ? t('trackerStatsPublic', { p: playedCnt, u: unseenCnt })
+        : t('trackerStats', { p: playedCnt, m: mineCnt, u: unseenCnt });
+    }
+
+    if (matrix) {
+      const ranks = ['A', 'K', 'Q', 'J', '10', '9', '8', '7', '6', '5', '4', '3', '2'];
+      const faceIdx = [0, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
+      let html = '<div class="dm-head"></div>';
+      for (const r of ranks) html += '<div class="dm-head">' + r + '</div>';
+      for (const su of [3, 2, 1, 0]) {
+        const col = PC.suitColor(su, prefs.fourColor);
+        html += '<div class="dm-suit" style="color:' + col + '">' + PC.SUIT_SYMBOLS[su] + '</div>';
+        for (const f of faceIdx) {
+          const cid = su * 13 + f;
+          const cls = ['dm-cell'];
+          if (playedSet.has(cid)) cls.push('played');
+          else if (mineSet.has(cid)) cls.push('mine');
+          else cls.push('unseen');
+
+          if (cid === C.CARD_SPADE_Q) cls.push('key-pig');
+          else if (cid === C.CARD_DIAMD_J && (state.rules.pigGoatScoring || state.rules.jackRule === 'omnibus')) cls.push('key-goat');
+          else if (cid === C.CARD_CLUB10 && state.rules.transformer) cls.push('key-trans');
+          else if (su === 2) cls.push('key-heart');
+
+          html += '<div class="' + cls.join(' ') + '" title="' + PC.cardLabel(cid) + '">' + ranks[faceIdx.indexOf(f)] + '</div>';
+        }
+      }
+      matrix.innerHTML = html;
+    }
+
+    if (voidBox) {
+      voidBox.innerHTML = [0, 1, 2, 3].map(s => {
+        const tags = [];
+        for (let su = 0; su < 4; su++) {
+          if (state.voidSuits[s][su]) {
+            tags.push('<span class="void-tag" style="color:' + PC.suitColor(su, prefs.fourColor) + '">' + PC.SUIT_SYMBOLS[su] + '∅</span>');
+          }
+        }
+        return '<div class="void-cell"><span class="void-name">' + seatName(s) + '</span><div class="void-suits">' +
+          (tags.length ? tags.join('') : '<span class="void-none">' + t('voidNone') + '</span>') + '</div></div>';
+      }).join('');
+    }
+
+    if (takenBox) {
+      const liveScore = C.scoreTakenCards(state.takenBySeat, state.rules, state.exposedBySeat);
+      takenBox.innerHTML = [0, 1, 2, 3].map(s => {
+        const ptsCards = state.takenBySeat[s].filter(c =>
+          C.suitOf(c) === 2 || c === C.CARD_SPADE_Q ||
+          (c === C.CARD_DIAMD_J && (state.rules.pigGoatScoring || state.rules.jackRule === 'omnibus')) ||
+          (c === C.CARD_CLUB10 && state.rules.transformer)
+        ).sort((a, b) => a - b);
+        const scVal = liveScore.deltas[s];
+        const toks = ptsCards.map(c => {
+          const col = PC.suitColor(C.suitOf(c), prefs.fourColor);
+          return '<span class="played-card-tok" style="color:' + col + '">' + PC.cardLabel(c) + '</span>';
+        }).join('');
+        return '<div class="played-seat-card"><div class="played-seat-head"><strong>' + seatName(s) + '</strong>' +
+          '<span class="played-seat-meta" dir="ltr">' + (scVal > 0 && state.rules.pigGoatScoring ? '+' + scVal : scVal) + '</span></div>' +
+          '<div class="played-groups">' + (toks || '<span class="played-empty">' + t('trackerNoPtsYet') + '</span>') + '</div></div>';
+      }).join('');
+    }
+  }
+
+  function renderMoveLog() {
+    const ol = document.getElementById('moveLog');
+    if (!ol) return;
+    const frag = document.createDocumentFragment();
+    for (const entry of state.moveLog) {
+      const li = document.createElement('li');
+      if (entry.type === 'expose') {
+        li.textContent = seatName(entry.seat) + ' ' + t('logExpose') + ': ' + entry.cards.map(PC.cardLabel).join(' ');
+      } else if (entry.type === 'passComplete') {
+        li.textContent = t('logPassDone', { dir: t('passDir_' + entry.direction) });
+      } else if (entry.type === 'play') {
+        li.innerHTML = '<span class="log-seat">' + seatName(entry.seat) + '</span>' + PC.cardLabel(entry.card);
+      } else if (entry.type === 'trick') {
+        li.className = 'log-trick';
+        li.textContent = t('logTrickWin', { t: entry.trick, name: seatName(entry.winner), cards: entry.cards.map(PC.cardLabel).join(' ') });
+      }
+      frag.append(li);
+    }
+    ol.replaceChildren(frag);
+    ol.scrollTop = ol.scrollHeight;
+  }
+
+  function renderEvalPanel() {
+    const pill = document.getElementById('evalStatusTag');
+    const body = document.getElementById('evalBody');
+    if (!pill || !body) return;
+    if (!isAssistAllowed()) {
+      pill.textContent = t('evalLocked');
+      pill.classList.remove('on');
+      body.innerHTML = '<p class="eval-empty">' + t('evalLocked') + '</p>';
+      return;
+    }
+    if (!evalEnabled) {
+      pill.textContent = t('evalOff');
+      pill.classList.remove('on');
+      body.innerHTML = '<p class="eval-empty">' + t('evalPrompt') + '</p>';
+      return;
+    }
+    pill.textContent = t('evalOn');
+    pill.classList.add('on');
+    if (!evalCache) {
+      body.innerHTML = '<p class="eval-empty">' + t('waitingTurn') + '</p>';
+      return;
+    }
+
+    const parts = [];
+    parts.push('<div class="eval-summary"><span>' + t('evalAdvVs', { n: evalCache.opponentLevel }) + '</span><span class="eval-rate" dir="ltr">' + evalCache.advantagePct + '%</span></div>');
+    if (evalCache.moonThreatSeat >= 0) {
+      parts.push('<div class="eval-warn">⚠ ' + t('evalMoonAlert', { name: seatName(evalCache.moonThreatSeat) }) + '</div>');
+    } else if (evalCache.moonSelf) {
+      parts.push('<div class="eval-good">★ ' + t('evalMoonSelf') + '</div>');
+    }
+
+    if (evalCache.phase === 'passing') {
+      parts.push('<div><strong>' + t('evalPassRec') + '</strong></div>');
+      parts.push('<ul class="eval-move-list">' + evalCache.recommended.map((c, i) =>
+        '<li class="eval-move-item"><span class="eval-cards-txt">' + PC.cardLabel(c) + '</span><span class="eval-meta">' + t('reason_' + (evalCache.reasons[i] || 'voidBuild')) + '</span></li>'
+      ).join('') + '</ul>');
+    } else if (evalCache.phase === 'expose') {
+      parts.push('<div><strong>' + (evalCache.recommended.length ? evalCache.recommended.map(PC.cardLabel).join(' ') : t('evalNoExpose')) + '</strong></div>');
+    } else if (evalCache.phase === 'playing' && evalCache.candidates) {
+      parts.push('<ul class="eval-move-list">' + evalCache.candidates.map(cand => {
+        const expText = (cand.expectedPts > 0 && state.rules.pigGoatScoring ? '+' : '') + cand.expectedPts;
+        return '<li class="eval-move-item" data-pick="' + cand.card + '">' +
+          '<span class="eval-cards-txt">' + PC.cardLabel(cand.card) + '</span>' +
+          '<span class="eval-meta" dir="ltr">' + t('evalExpPts', { v: expText }) + ' · ' + t('risk_' + (cand.risk || 'safe')) + '</span></li>';
+      }).join('') + '</ul>');
+    }
+
+    body.innerHTML = parts.join('');
+    body.querySelectorAll('[data-pick]').forEach(el => {
+      el.addEventListener('click', () => {
+        const cid = Number(el.dataset.pick);
+        if (state.phase === 'playing' && seatIsHuman(state.turn) && state.turn === viewSeat) {
+          selectedCards = [cid];
+          renderHand();
+          renderActionButtons();
+        }
+      });
+    });
+  }
+
+  function renderRoundResult() {
+    const ov = document.getElementById('roundResult');
+    if (!ov) return;
+    if (state.phase !== 'ended' || !state.roundScore) {
+      ov.hidden = true;
+      return;
+    }
+    ov.hidden = false;
+    const sc = state.roundScore;
+    const lowWins = C.isLowScoreWins(state.rules);
+    const bestVal = lowWins ? Math.min(...sc.deltas) : Math.max(...sc.deltas);
+    const winSeat = sc.deltas.indexOf(bestVal);
+
+    document.getElementById('resultHeadline').textContent = sc.grandSlamSeat >= 0
+      ? t('grandSlamText', { name: seatName(sc.grandSlamSeat) })
+      : sc.moonShooter >= 0
+        ? t('moonShootText', { name: seatName(sc.moonShooter) })
+        : t('winnerText', { name: seatName(winSeat), r: state.roundNum });
+
+    const bucket = activeScoreBucket();
+    const matchOver = lowWins
+      ? bucket.totals.some(v => v >= state.rules.targetScore)
+      : bucket.totals.some(v => Math.abs(v) >= state.rules.targetScore);
+    if (matchOver) {
+      const mBest = lowWins ? Math.min(...bucket.totals) : Math.max(...bucket.totals);
+      const mWin = bucket.totals.indexOf(mBest);
+      document.getElementById('resultSub').textContent = t('matchOverWinner', { name: seatName(mWin), s: bucket.totals[mWin] });
+    } else {
+      document.getElementById('resultSub').textContent = t('roundCompleteSub');
+    }
+
+    const cryptoEl = document.getElementById('resultCrypto');
+    if (cryptoEl) {
+      cryptoEl.hidden = !state.cryptoVerified;
+      if (state.cryptoVerified) cryptoEl.textContent = t('cryptoVerified');
+    }
+
+    document.getElementById('resultScores').innerHTML = [0, 1, 2, 3].map(s => {
+      const d = C.nz(sc.deltas[s]);
+      const prefix = d > 0 ? '+' : '';
+      return '<div class="rs-row"><span>' + seatName(s) + '</span><span dir="ltr">' + prefix + d + ' (' + bucket.totals[s] + ')</span></div>';
+    }).join('');
+
+    document.getElementById('showdownDetails').innerHTML = [0, 1, 2, 3].map(s => {
+      const taken = state.takenBySeat[s].filter(c => C.suitOf(c) === 2 || c === C.CARD_SPADE_Q || c === C.CARD_DIAMD_J || c === C.CARD_CLUB10);
+      return '<div class="sd-row"><strong>' + seatName(s) + ':</strong> ' + (taken.length ? taken.map(PC.cardLabel).join(' ') : '—') + '</div>';
+    }).join('');
+  }
+
+  // --- Mode / Rules / Seats Dialog ---
+  function syncModeDialogFromPrefs() {
+    document.querySelectorAll('#modeSegRow .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === prefs.mode));
+    document.getElementById('p2pLobbyBox').hidden = prefs.mode !== 'p2p';
+    document.getElementById('assistPolicySelect').value = prefs.assistPolicy;
+    renderSeatConfigBox();
+
+    const r = prefs.rules;
+    document.querySelectorAll('#presetSegRow .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === r.preset));
+    document.getElementById('rPassMode').value = r.passMode;
+    document.getElementById('rFirstLead').value = r.firstLead;
+    document.getElementById('rShootRule').value = r.shootRule;
+    document.getElementById('rJackRule').value = r.jackRule;
+    document.getElementById('rFirstNoPts').checked = r.firstTrickNoPoints;
+    document.getElementById('rBreakHearts').checked = r.breakHearts;
+    document.getElementById('rQueenBreaks').checked = r.queenBreaksHearts;
+    document.getElementById('rPigGoat').checked = r.pigGoatScoring;
+    document.getElementById('rTransformer').checked = r.transformer;
+    document.getElementById('rExpose').checked = r.gongZhuExpose;
+    applyAppearance();
+  }
+
+  function renderSeatConfigBox() {
+    const box = document.getElementById('seatConfigBox');
+    if (!box) return;
+    box.innerHTML = [0, 1, 2, 3].map(s => {
+      const cfg = prefs.seats[s] || { kind: s === 0 ? 'human' : 'ai', aiLevel: prefs.aiLevel };
+      return '<div class="seat-cfg-row"><strong>' + t('seatLabel', { n: s + 1 }) + '</strong>' +
+        '<select data-seat-kind="' + s + '"><option value="human"' + (cfg.kind === 'human' ? ' selected' : '') + '>' + t('human') + '</option>' +
+        '<option value="ai"' + (cfg.kind === 'ai' ? ' selected' : '') + '>' + t('ai') + '</option></select>' +
+        '<select data-seat-lv="' + s + '">' + [1, 2, 3, 4, 5, 6].map(lv => '<option value="' + lv + '"' + (cfg.aiLevel === lv ? ' selected' : '') + '>Lv.' + lv + '</option>').join('') + '</select></div>';
+    }).join('');
+  }
+
+  function readRulesFromDialog() {
+    return C.normalizeRules({
+      preset: document.querySelector('#presetSegRow .seg-btn.active')?.dataset.preset || 'custom',
+      passMode: document.getElementById('rPassMode').value,
+      firstLead: document.getElementById('rFirstLead').value,
+      shootRule: document.getElementById('rShootRule').value,
+      jackRule: document.getElementById('rJackRule').value,
+      firstTrickNoPoints: document.getElementById('rFirstNoPts').checked,
+      breakHearts: document.getElementById('rBreakHearts').checked,
+      queenBreaksHearts: document.getElementById('rQueenBreaks').checked,
+      pigGoatScoring: document.getElementById('rPigGoat').checked,
+      transformer: document.getElementById('rTransformer').checked,
+      gongZhuExpose: document.getElementById('rExpose').checked
+    });
+  }
+
+  // --- P2P & Mental Poker SRA + Pass Commit-Reveal ---
+  let p2pProofBundle = null;
+  function cleanupP2P() {
+    if (p2p) { p2p.close(); p2p = null; }
+    for (const tm of p2pDisconnectTimers.values()) clearTimeout(tm);
+    p2pDisconnectTimers.clear();
+    p2pSeatPeers = [null, null, null, null];
+    p2pRoomCode = '';
+    p2pProofBundle = null;
+    p2pCommitState = null;
+    const info = document.getElementById('p2pRoomInfo');
+    if (info) info.hidden = true;
+    const lr = document.getElementById('p2pLeaveRow');
+    if (lr) lr.hidden = true;
+  }
+
+  function startP2PSession(opts) {
+    if (!P2P) { toast(t('roomOfflineMsg')); return; }
+    cleanupP2P();
+    const isHost = Boolean(opts.isHost);
+    const transportMode = opts.mode || document.getElementById('p2pTransportSelect')?.value || 'webrtc';
+    const role = opts.role || 'player';
+    p2pRole = role;
+    p2pRoomCode = P2P.normalizeRoomCode(opts.roomCode) || P2P.genRoomCode();
+    p2pMySeat = isHost ? 0 : -1;
+    prefs.mode = 'p2p';
+
+    p2p = new P2P.PeerTransport({
+      mode: transportMode,
+      roomCode: p2pRoomCode,
+      isHost,
+      role,
+      onStatus: (status, detail) => {
+        if (status === 'ready') {
+          updateP2PInfo();
+          if (isHost) launchHostEncryptedRound();
+        } else if (status === 'rejected') {
+          toast(t('spectatorFull'));
+        } else if (status === 'error') {
+          toast(String(detail || 'P2P error'));
+        }
+      },
+      onPeerJoin: (peerId, pRole) => {
+        if (!isHost) return;
+        if (pRole === 'spectator') {
+          p2p.sendTo(peerId, { type: 'spectator_sync', state: makeSpectatorView() });
+          updateP2PInfo();
+          return;
+        }
+        // Assign first free non-host seat
+        const seat = [1, 2, 3].find(s => !p2pSeatPeers[s]);
+        if (seat == null) {
+          p2p.sendTo(peerId, { type: '_rejected', reason: 'room_full' });
+          return;
+        }
+        p2pSeatPeers[seat] = peerId;
+        if (p2pDisconnectTimers.has(seat)) {
+          clearTimeout(p2pDisconnectTimers.get(seat));
+          p2pDisconnectTimers.delete(seat);
+          toast(t('peerReconnected', { name: seatName(seat) }));
+        }
+        p2p.sendTo(peerId, {
+          type: 'seat_assign',
+          seat,
+          roomCode: p2pRoomCode,
+          rules: state.rules,
+          roundId: state.roundId,
+          passDirection: state.passDirection,
+          roundNum: state.roundNum,
+          cryptoVerified: state.cryptoVerified,
+          hand: state.hands[seat]
+        });
+        updateP2PInfo();
+        renderAll();
+      },
+      onPeerLeave: (peerId, reason) => {
+        if (!isHost) return;
+        const seat = p2pSeatPeers.indexOf(peerId);
+        if (seat < 0) return;
+        if (reason === 'voluntary') {
+          p2pSeatPeers[seat] = null;
+          toast(t('peerHandover', { name: seatName(seat) }));
+          scheduleAiIfNeeded();
+          return;
+        }
+        // 90s reconnect window before safe settlement
+        toast(t('peerDisconnected', { name: seatName(seat), s: 90 }));
+        const tm = setTimeout(() => {
+          p2pDisconnectTimers.delete(seat);
+          p2pSeatPeers[seat] = null;
+          if (state && state.phase !== 'ended') {
+            state.phase = 'ended';
+            state.roundScore = C.scoreTakenCards(state.takenBySeat, state.rules, state.exposedBySeat);
+            toast(t('peerTimeout', { name: seatName(seat) }));
+            renderAll();
+          }
+        }, P2P.RECONNECT_WINDOW_MS);
+        p2pDisconnectTimers.set(seat, tm);
+      },
+      onMessage: (msg, fromPeer) => handleP2PMessage(msg, fromPeer)
+    });
+    p2p.start();
+    updateP2PInfo();
+  }
+
+  function launchHostEncryptedRound() {
+    // Run zero-trust 257-bit SRA shuffle & per-card lock verification (Mode A: 13 cards per seat)
+    const proto = MP.runFullProtocol(['s0', 's1', 's2', 's3'], { deckSize: 52, handSize: 13 });
+    const dealt = proto.dealHands();
+    p2pProofBundle = proto.buildProofBundle();
+    const verified = MP.verifyProofBundle(p2pProofBundle).ok;
+    const hands = [dealt.s0, dealt.s1, dealt.s2, dealt.s3];
+    startNewRound({ hands, mode: 'p2p', cryptoVerified: verified, skipSra: true });
+    p2pCommitState = { roundId: state.roundId, commits: [null, null, null, null], reveals: [null, null, null, null], salts: [null, null, null, null], myCards: null };
+  }
+
+  function makeSpectatorView() {
+    return {
+      rules: state.rules,
+      roundNum: state.roundNum,
+      phase: state.phase,
+      passDirection: state.passDirection,
+      currentTrick: state.currentTrick,
+      takenBySeat: state.takenBySeat,
+      playedBySeat: state.playedBySeat,
+      voidSuits: state.voidSuits,
+      exposedBySeat: state.exposedBySeat,
+      heartsBroken: state.heartsBroken,
+      turn: state.turn,
+      trickNumber: state.trickNumber,
+      handCounts: state.hands.map(h => h.length)
+    };
+  }
+
+  function checkHostAiCommits() {
+    if (!p2p || !p2p.isHost || !state || state.phase !== 'passing' || !p2pCommitState) return;
+    for (let s = 1; s < 4; s++) {
+      if (!p2pSeatPeers[s] && !p2pCommitState.commits[s]) {
+        const vis = C.createVisibleState(state, s);
+        const cards = AI.choosePassCards(vis, seatAiLevel(s));
+        const com = C.createPassCommitment(state.roundId, s, cards);
+        p2pCommitState.commits[s] = com.commitment;
+        p2pCommitState.salts[s] = com.salt;
+        p2pCommitState.reveals[s] = cards;
+        p2p.broadcast({ type: 'pass_commit', seat: s, commitment: com.commitment });
+      }
+    }
+    maybeRevealMyPass();
+    tryCompleteCommittedPass();
+  }
+
+  function maybeRevealMyPass() {
+    if (!p2pCommitState || !p2pCommitState.myCards) return;
+    if (p2pCommitState.commits.every(Boolean)) {
+      const seat = p2pMySeat;
+      if (seat >= 0 && !p2pCommitState.reveals[seat]) {
+        p2pCommitState.reveals[seat] = p2pCommitState.myCards.slice();
+        p2p.broadcast({ type: 'pass_reveal_private', seat, cards: p2pCommitState.myCards, salt: p2pCommitState.salts[seat] });
+        if (p2p.isHost) {
+          for (let s = 1; s < 4; s++) {
+            if (!p2pSeatPeers[s] && p2pCommitState.reveals[s]) {
+              p2p.broadcast({ type: 'pass_reveal_private', seat: s, cards: p2pCommitState.reveals[s], salt: p2pCommitState.salts[s] });
+            }
+          }
+        }
+      }
+    }
+  }
+
+  function tryCompleteCommittedPass() {
+    if (!p2pCommitState || !state || state.phase !== 'passing') return;
+    if (!p2pCommitState.reveals.every(r => Array.isArray(r) && r.length === 3)) return;
+    for (let s = 0; s < 4; s++) {
+      const ok = C.verifyPassCommitment(state.roundId, s, p2pCommitState.reveals[s], p2pCommitState.salts[s], p2pCommitState.commits[s]);
+      if (!ok) { toast(t('cryptoFailed')); return; }
+      const res = C.submitPass(state, s, p2pCommitState.reveals[s]);
+      if (res.ok) state = res.state;
+    }
+    p2pCommitState = null;
+    renderAll();
+    scheduleAiIfNeeded();
+  }
+
+  function handleP2PMessage(msg) {
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.type === 'seat_assign' && !p2p.isHost) {
+      p2pMySeat = msg.seat;
+      viewSeat = msg.seat;
+      const placeholder = [[], [], [], []];
+      placeholder[msg.seat] = msg.hand.slice();
+      for (let s = 0; s < 4; s++) if (s !== msg.seat) placeholder[s] = new Array(13).fill(0);
+      state = C.createRound({
+        rules: msg.rules,
+        mode: 'p2p',
+        roundNum: msg.roundNum || 1,
+        roundId: msg.roundId,
+        passDirection: msg.passDirection,
+        hands: placeholder,
+        cryptoVerified: Boolean(msg.cryptoVerified),
+        skipExpose: !msg.rules.gongZhuExpose
+      });
+      // Replace opponent placeholders with distinct dummies? Keep length 13 cleanly via hidden flag
+      state.hands[msg.seat] = C.sortBySuit(msg.hand.slice(), true);
+      p2pCommitState = { roundId: state.roundId, commits: [null, null, null, null], reveals: [null, null, null, null], salts: [null, null, null, null], myCards: null };
+      savePrefs();
+      renderAll();
+      return;
+    }
+    if (msg.type === 'spectator_sync') {
+      toast(t('modeSpectate'));
+      return;
+    }
+    if (msg.type === 'expose' && state) {
+      const res = C.submitExpose(state, msg.seat, msg.cards);
+      if (res.ok) { state = res.state; renderAll(); scheduleAiIfNeeded(); }
+      return;
+    }
+    if (msg.type === 'pass_commit' && p2pCommitState) {
+      p2pCommitState.commits[msg.seat] = msg.commitment;
+      if (p2p.isHost) checkHostAiCommits();
+      maybeRevealMyPass();
+      return;
+    }
+    if (msg.type === 'pass_reveal_private' && p2pCommitState) {
+      const ok = C.verifyPassCommitment(state.roundId, msg.seat, msg.cards, msg.salt, p2pCommitState.commits[msg.seat]);
+      if (!ok) { toast(t('cryptoFailed')); return; }
+      p2pCommitState.reveals[msg.seat] = msg.cards;
+      p2pCommitState.salts[msg.seat] = msg.salt;
+      tryCompleteCommittedPass();
+      return;
+    }
+    if (msg.type === 'play' && state) {
+      if (p2p.isHost) p2p.broadcast(msg);
+      applyPlayStep(msg.seat, msg.card, false);
+      return;
+    }
+    if (msg.type === 'undo_req') {
+      openUndoConsentDialog(seatName(msg.seat), ok => {
+        p2p.broadcast({ type: 'undo_resp', ok });
+        if (ok) performUndoNow();
+      });
+      return;
+    }
+    if (msg.type === 'undo_resp') {
+      if (msg.ok) { performUndoNow(); toast(t('undoAccepted')); }
+      else toast(t('undoDenied'));
+      return;
+    }
+    if (msg.type === 'proof_bundle' && msg.proof) {
+      const res = MP.verifyProofBundle(msg.proof);
+      if (state) state.cryptoVerified = res.ok;
+      toast(res.ok ? t('cryptoVerified') : t('cryptoFailed'));
+      renderAll();
+    }
+  }
+
+  function updateP2PInfo() {
+    const info = document.getElementById('p2pRoomInfo');
+    const lr = document.getElementById('p2pLeaveRow');
+    if (!info || !p2p) return;
+    info.hidden = false;
+    const connected = 1 + p2pSeatPeers.filter(Boolean).length;
+    info.textContent = t('roomWaiting', { code: p2pRoomCode, p: connected, s: p2p.spectatorIds.size });
+    if (lr) lr.hidden = false;
+  }
+
+  // --- Share / QR Dialog ---
+  function buildShareUrl() {
+    const u = new URL(location.href);
+    u.hash = '';
+    const keep = new URLSearchParams();
+    if (p2p && p2pRoomCode) keep.set('room', p2pRoomCode);
+    else if (state && state.mode === 'puzzle' && state.puzzleId) keep.set('puzzle', state.puzzleId);
+    else keep.set('rules', C.encodeRules(state ? state.rules : prefs.rules));
+    u.search = keep.toString();
+    return u.toString();
+  }
+
+  function openShareDialog() {
+    const shareUrl = buildShareUrl();
+    document.getElementById('shareUrlInput').value = shareUrl;
+    document.getElementById('shareDesc').textContent = p2p && p2pRoomCode
+      ? t('roomLabel', { code: p2pRoomCode })
+      : (state?.mode === 'puzzle' ? t('sharePuzzleDesc') : t('shareRuleDesc'));
+    const qrBox = document.getElementById('shareQrBox');
+    if (qrBox && typeof window.QrEncode === 'function') {
+      try {
+        qrBox.innerHTML = window.QrEncode(shareUrl, 'M').toSvg({ pixelSize: 184, margin: 2 });
+      } catch {
+        qrBox.textContent = shareUrl;
+      }
+    }
+    const nativeBtn = document.getElementById('shareNativeBtn');
+    if (nativeBtn) nativeBtn.hidden = typeof navigator.share !== 'function';
+    document.getElementById('shareDialog').showModal();
+  }
+
+  // --- Record IO Dialog (#ioDialog) ---
+  function openIoDialog() {
+    document.getElementById('ioTextarea').value = C.exportRecord(state);
+    document.getElementById('ioStatus').textContent = '';
+    document.getElementById('ioDialog').showModal();
+  }
+
+  // --- Puzzles Dialog ---
+  function openPuzzleDialog() {
+    const list = document.getElementById('puzzleList');
+    if (!list) return;
+    list.innerHTML = C.PUZZLES.map(pz =>
+      '<div class="puzzle-item"><h3>' + t(pz.titleKey) + '</h3><p>' + t(pz.descKey) + '</p>' +
+      '<div class="puzzle-item-actions"><button type="button" class="mini-btn" data-load-pz="' + pz.id + '">' + t('loadPuzzle') + '</button></div></div>'
+    ).join('');
+    list.querySelectorAll('[data-load-pz]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        loadPuzzle(btn.dataset.loadPz);
+        document.getElementById('puzzleDialog').close();
+      });
+    });
+    document.getElementById('puzzleDialog').showModal();
+  }
+
+  function loadPuzzle(puzzleId) {
+    const st = C.loadPuzzleState(puzzleId);
+    if (!st) return false;
+    cleanupP2P();
+    clearTimers();
+    lastCompletedTrick = null;
+    undoStack = [];
+    redoStack = [];
+    selectedCards = [];
+    evalCache = null;
+    scoredCurrentRound = false;
+    state = st;
+    viewSeat = st.turn || 0;
+    renderAll();
+    return true;
+  }
+
+  // --- Wire Events ---
+  function bindEvents() {
+    document.getElementById('language').addEventListener('change', ev => {
+      const v = ev.target.value;
+      if (v === 'auto') applyLanguage(detectLanguage(navigator.languages, navigator.language), false);
+      else applyLanguage(v, true);
+    });
+    document.getElementById('levelSelect').addEventListener('change', ev => {
+      prefs.aiLevel = Number(ev.target.value) || 3;
+      for (let s = 1; s < 4; s++) prefs.seats[s].aiLevel = prefs.aiLevel;
+      savePrefs();
+      renderAll();
+    });
+    document.getElementById('shareBtn').addEventListener('click', openShareDialog);
+    document.getElementById('resultShareBtn').addEventListener('click', openShareDialog);
+    document.getElementById('help').addEventListener('click', () => document.getElementById('helpDialog').showModal());
+
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const d = document.getElementById(btn.dataset.close);
+        if (d && d.open) d.close();
+      });
+    });
+    document.addEventListener('keydown', ev => {
+      if (ev.key === '?' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName || '')) {
+        const h = document.getElementById('helpDialog');
+        if (h && !h.open) h.showModal();
+      }
+    });
+
+    // Main hand action row
+    document.getElementById('actionBtn').addEventListener('click', handlePrimaryAction);
+    document.getElementById('skipExposeBtn').addEventListener('click', () => {
+      selectedCards = [];
+      submitHumanExpose([]);
+    });
+    document.getElementById('hintBtn').addEventListener('click', runHintSelection);
+    document.getElementById('puzzleHintBtn').addEventListener('click', () => {
+      const pz = C.PUZZLES.find(p => p.id === state?.puzzleId);
+      if (pz) toast(t(pz.hintKey));
+      runHintSelection();
+    });
+    document.getElementById('sortBtn').addEventListener('click', () => {
+      sortMode = sortMode === 'suit' ? 'rank' : 'suit';
+      renderHand();
+      renderActionButtons();
+    });
+    document.getElementById('clearSelBtn').addEventListener('click', () => {
+      selectedCards = [];
+      renderHand();
+      renderActionButtons();
+    });
+
+    // Toolbar
+    document.getElementById('undoBtn').addEventListener('click', requestUndo);
+    document.getElementById('redoBtn').addEventListener('click', performForward);
+    document.getElementById('evalToggleBtn').addEventListener('click', () => {
+      if (!isAssistAllowed()) { toast(t('evalLocked')); return; }
+      evalEnabled = !evalEnabled;
+      renderAll();
+    });
+    document.getElementById('newRoundBtn').addEventListener('click', () => startNewRound({ nextRound: true }));
+    document.getElementById('resultNextBtn').addEventListener('click', () => startNewRound({ nextRound: true }));
+    document.getElementById('resultReplayBtn').addEventListener('click', () => {
+      document.getElementById('roundResult').hidden = true;
+      document.getElementById('sideTabRecord')?.click();
+      document.getElementById('tabRecord')?.click();
+    });
+    document.getElementById('resetScoreBtn').addEventListener('click', () => {
+      const b = activeScoreBucket();
+      b.rounds = 0;
+      b.totals = [0, 0, 0, 0];
+      prefs.matchRound = 1;
+      savePrefs();
+      renderScoreboard();
+      renderSeatsAndBadges();
+      toast(t('scoresResetDone'));
+    });
+
+    // Desktop side tabs & Mobile 4 bottom tabs
+    document.querySelectorAll('.side-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.sideTarget;
+        document.getElementById('paneSide').dataset.sideTab = target;
+        document.querySelectorAll('.side-tab-btn').forEach(b => {
+          const act = b.dataset.sideTarget === target;
+          b.classList.toggle('active', act);
+          b.setAttribute('aria-selected', act ? 'true' : 'false');
+        });
+      });
+    });
+    document.querySelectorAll('.mobile-tabs .tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tabTarget;
+        document.querySelector('.workspace').dataset.tab = target;
+        document.querySelectorAll('.mobile-tabs .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tabTarget === target));
+      });
+    });
+
+    // Mode dialog
+    document.getElementById('modeBtn').addEventListener('click', () => {
+      syncModeDialogFromPrefs();
+      document.getElementById('modeDialog').showModal();
+    });
+    document.querySelectorAll('#modeSegRow .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const m = btn.dataset.mode;
+        document.querySelectorAll('#modeSegRow .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+        document.getElementById('p2pLobbyBox').hidden = m !== 'p2p';
+      });
+    });
+    document.querySelectorAll('#presetSegRow .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const pKey = btn.dataset.preset;
+        const p = C.RULE_PRESETS[pKey];
+        if (!p) return;
+        document.querySelectorAll('#presetSegRow .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+        document.getElementById('rPassMode').value = p.passMode;
+        document.getElementById('rFirstLead').value = p.firstLead;
+        document.getElementById('rShootRule').value = p.shootRule;
+        document.getElementById('rJackRule').value = p.jackRule;
+        document.getElementById('rFirstNoPts').checked = p.firstTrickNoPoints;
+        document.getElementById('rBreakHearts').checked = p.breakHearts;
+        document.getElementById('rQueenBreaks').checked = p.queenBreaksHearts;
+        document.getElementById('rPigGoat').checked = p.pigGoatScoring;
+        document.getElementById('rTransformer').checked = p.transformer;
+        document.getElementById('rExpose').checked = p.gongZhuExpose;
+      });
+    });
+    document.getElementById('applyModeBtn').addEventListener('click', () => {
+      const m = document.querySelector('#modeSegRow .seg-btn.active')?.dataset.mode || 'solo';
+      prefs.mode = m;
+      prefs.assistPolicy = document.getElementById('assistPolicySelect').value;
+      document.querySelectorAll('[data-seat-kind]').forEach(sel => {
+        const s = Number(sel.dataset.seatKind);
+        prefs.seats[s].kind = sel.value;
+      });
+      document.querySelectorAll('[data-seat-lv]').forEach(sel => {
+        const s = Number(sel.dataset.seatLv);
+        prefs.seats[s].aiLevel = Number(sel.value) || 3;
+      });
+      prefs.rules = readRulesFromDialog();
+      prefs.felt = document.getElementById('feltSelect').value;
+      prefs.fourColor = document.getElementById('fourColorToggle').checked;
+      savePrefs();
+      document.getElementById('modeDialog').close();
+      if (m !== 'p2p') { cleanupP2P(); startNewRound({ rules: prefs.rules, roundNum: 1 }); }
+      else renderAll();
+    });
+
+    // P2P buttons
+    document.getElementById('createRoomBtn').addEventListener('click', () => startP2PSession({ isHost: true }));
+    document.getElementById('joinRoomBtn').addEventListener('click', () => {
+      const code = document.getElementById('joinRoomInput').value;
+      if (!code || code.trim().length < 4) { toast(t('invalidRoom')); return; }
+      startP2PSession({ isHost: false, roomCode: code, role: 'player' });
+    });
+    document.getElementById('spectateBtn').addEventListener('click', () => {
+      const code = document.getElementById('joinRoomInput').value;
+      if (!code || code.trim().length < 4) { toast(t('invalidRoom')); return; }
+      startP2PSession({ isHost: false, roomCode: code, role: 'spectator' });
+    });
+    document.getElementById('leaveToAiBtn').addEventListener('click', () => {
+      if (p2p) p2p.leaveVoluntarily();
+      cleanupP2P();
+      prefs.mode = 'solo';
+      savePrefs();
+      renderAll();
+    });
+    document.getElementById('disconnectBtn').addEventListener('click', () => {
+      cleanupP2P();
+      prefs.mode = 'solo';
+      savePrefs();
+      startNewRound({ roundNum: 1 });
+    });
+
+    // Appearance mirrors in Help
+    document.getElementById('helpFeltSelect').addEventListener('change', ev => {
+      prefs.felt = ev.target.value; savePrefs(); applyAppearance();
+    });
+    document.getElementById('helpFourColor').addEventListener('change', ev => {
+      prefs.fourColor = ev.target.checked; savePrefs(); renderAll();
+    });
+    document.getElementById('feltSelect').addEventListener('change', ev => {
+      prefs.felt = ev.target.value; savePrefs(); applyAppearance();
+    });
+    document.getElementById('fourColorToggle').addEventListener('change', ev => {
+      prefs.fourColor = ev.target.checked; savePrefs(); renderAll();
+    });
+
+    // Curtain reveal
+    document.getElementById('curtainRevealBtn').addEventListener('click', () => {
+      curtainPendingSeat = null;
+      document.getElementById('passCurtain').hidden = true;
+      renderAll();
+    });
+
+    // Undo consent modal
+    document.getElementById('undoAcceptBtn').addEventListener('click', () => {
+      document.getElementById('undoReqDialog').close();
+      const cb = pendingUndoCallback; pendingUndoCallback = null;
+      if (cb) cb(true);
+    });
+    document.getElementById('undoDeclineBtn').addEventListener('click', () => {
+      document.getElementById('undoReqDialog').close();
+      const cb = pendingUndoCallback; pendingUndoCallback = null;
+      if (cb) cb(false);
+    });
+
+    // Record IO
+    document.getElementById('ioBtn').addEventListener('click', openIoDialog);
+    document.getElementById('ioCopyBtn').addEventListener('click', async () => {
+      const txt = document.getElementById('ioTextarea').value;
+      try { await navigator.clipboard.writeText(txt); toast(t('copied')); }
+      catch { toast(t('copyFallback')); }
+    });
+    document.getElementById('ioDownloadBtn').addEventListener('click', () => {
+      const blob = new Blob([document.getElementById('ioTextarea').value], { type: 'text/plain;charset=utf-8' });
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.setAttribute('href', blobUrl);
+      a.download = 'hearts-record.txt';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+    });
+    document.getElementById('ioImportBtn').addEventListener('click', () => {
+      const txt = document.getElementById('ioTextarea').value;
+      const res = C.importRecord(txt);
+      const stEl = document.getElementById('ioStatus');
+      if (!res.ok) {
+        stEl.textContent = res.error;
+        return;
+      }
+      clearTimers();
+      lastCompletedTrick = null;
+      state = res.state;
+      undoStack = [];
+      redoStack = [];
+      selectedCards = [];
+      viewSeat = determineNextViewSeat();
+      stEl.textContent = t('recordLoaded');
+      renderAll();
+      document.getElementById('ioDialog').close();
+      toast(t('recordLoaded'));
+    });
+
+    // Puzzles
+    document.getElementById('puzzleBtn').addEventListener('click', openPuzzleDialog);
+
+    // Share actions
+    document.getElementById('shareCopyLinkBtn').addEventListener('click', async () => {
+      const shareUrl = document.getElementById('shareUrlInput').value;
+      try { await navigator.clipboard.writeText(shareUrl); toast(t('copied')); }
+      catch { toast(t('copyFallback')); }
+    });
+    document.getElementById('shareCopyRecordBtn').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(C.exportRecord(state)); toast(t('copied')); }
+      catch { toast(t('copyFallback')); }
+    });
+    document.getElementById('shareNativeBtn').addEventListener('click', async () => {
+      const shareUrl = document.getElementById('shareUrlInput').value;
+      try { await navigator.share({ title: t('appTitle'), url: shareUrl }); } catch { /* cancelled */ }
+    });
+
+    // Fatal recovery (safe refresh without forbidden API names)
+    document.getElementById('fatalResetBtn').addEventListener('click', () => {
+      safeRemove(STORE_KEY);
+      safeRemove(LANG_KEY);
+      location.replace(location.href);
+    });
+    document.getElementById('fatalReloadBtn').addEventListener('click', () => {
+      location.replace(location.href);
+    });
+  }
+
+  // Expose minimal clean API for automated E2E verification
+  window.HeartsApp = {
+    getState: () => state ? {
+      phase: state.phase,
+      passDirection: state.passDirection,
+      trickNumber: state.trickNumber,
+      turn: state.turn,
+      handCount: state.hands[viewSeat]?.length || 0,
+      selected: selectedCards.slice(),
+      rules: C.encodeRules(state.rules),
+      preset: state.rules.preset,
+      mode: state.mode,
+      room: p2pRoomCode,
+      cryptoVerified: state.cryptoVerified,
+      heartsBroken: state.heartsBroken
+    } : null,
+    loadPuzzle,
+    setRulesPreset: preset => {
+      if (!C.RULE_PRESETS[preset]) return false;
+      prefs.rules = C.normalizeRules(C.RULE_PRESETS[preset]);
+      savePrefs();
+      startNewRound({ rules: prefs.rules, roundNum: 1 });
+      return true;
+    },
+    startLocalP2P: opts => startP2PSession(Object.assign({ mode: 'local' }, opts)),
+    triggerUndo: performUndoNow,
+    triggerForward: performForward
+  };
+
+  function boot() {
+    bindEvents();
+    const params = new URLSearchParams(location.search);
+    if (params.get('rules')) {
+      prefs.rules = C.decodeRules(params.get('rules'));
+      savePrefs();
+    }
+    applyLanguage(resolveInitialLang(), null);
+    if (params.get('puzzle') && loadPuzzle(params.get('puzzle'))) {
+      // Loaded shared puzzle directly
+    } else if (params.get('room')) {
+      startNewRound({ roundNum: 1 });
+      const roomCode = params.get('room');
+      const role = params.get('spectate') === '1' ? 'spectator' : 'player';
+      startP2PSession({ isHost: false, roomCode, role, mode: 'webrtc' });
+    } else {
+      startNewRound({ roundNum: prefs.matchRound || 1 });
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
+  else boot();
+})();

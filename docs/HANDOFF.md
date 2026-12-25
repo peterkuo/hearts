@@ -1,0 +1,69 @@
+# 拱豬／傷心小棧 (`hearts`) 專案交接
+
+## 目標與使用情境
+- 撲克牌類家族第八款作品，涵蓋歐美傷心小棧（Classic Hearts，預設）、Omnibus Hearts（♦J = -10）與台灣拱豬（Gong Zhu：豬 ♠Q -100、羊 ♦J +100、梅花 10 變壓器 ×2、紅心 A～5 共 -200、開局亮牌加倍 ×2）。
+- 支援單人對電腦、同機傳玩（全螢幕防偷窺遮罩）、線上 P2P（4 碼房號＋QR＋最多 8 人唯讀觀戰），以及離線單檔 `offline.html`（`Ctrl+S`／`⌘S`）。
+
+## 使用者已確認的偏好、專案例外及原因
+- 遵循 `POKER-GAME-SPEC.md` 全部 10 項憲法核對清單，無任何省略項。
+- 依 GitHub 建倉冷卻策略：本階段僅完成本機 Git 初始提交（`main` 分支，工作區乾淨），**暫勿執行 `gh repo create`**。
+
+## 檔案分工、資料保存、版本與快取機制
+- 共用四件套：`poker-cards.js`、`mental-poker.js`、`p2p-net.js`（前綴 `taione-hrt-`，排除於 `offline.html`）、`qr.js`。
+- 核心與 AI：`hearts-core.js`、`hearts-ai.js`、`app.js`、`locales.js`（18 語系）。
+- 網站與離線：`index.html`、`style.css`、`version.js`（`v001`）、`sw.js`、`site.js`、`download.js`、`versions.js`、`offline.html`、`manifest.webmanifest`、`history/index.json`（`[]`）。
+- 瀏覽器本地保存鍵：`hearts:v1:state`（偏好＋單／多人分離累計戰績）、`hearts:v1:lang`（手動語系偏好），全數包覆安全 `try/catch`。
+
+## 單檔離線版產生與驗收、授權和素材來源
+- 以 `node tools/prepare-preview.mjs` 產生 `offline.html`，已排除 `site.js`、`download.js`、`versions.js`、`p2p-net.js`，並保留 R042 `moreAppsLink` 單一白名單外連（僅點擊開啟）。
+- 全部程式、SVG 牌面與 PNG 圖示（`tools/gen-icons.mjs`）皆為原創自製，採用 MIT License（`LICENSE`，© 2026 TaiOne）。
+
+## 本次更新的通用偏好與範本同步狀態
+- 已完整比對並符合 `C:\projects\AGENTS.md`、`webapp-kit/AGENTS.md`、`design.md`、`publishing.md`、`languages.md`、`legal.md`、`POKER-GAME-SPEC.md`、`KNOWLEDGE-POKER.md`。
+- 避坑項目全數通過：無 `location.reload`（含註解）、無裸寫 `localStorage` 註解、無 `src=`/`href=` 變數名、`app.js` 無 `data-text="browserUpdates"`、`directory-names.json` 避開與 `hearts` 同名（`en: "Hearts Classic"`, `fr: "Dame de Pique"`, `tr: "Kupa Kızı"`）、零 `-0`、無 BOM UTF-8。
+
+## 共用 webApps.html 與 GitHub 公開 webApps 目錄各自的登記及驗收狀態
+- **尚未登記**（冷卻期未建倉發布），待總控窗口補建倉推送後再統一同步 Local `webApps.html` 與 GitHub 公開 `webApps`。
+
+## 本機預覽、測試、建置及發布指令
+```powershell
+Set-Location C:\projects\webApp\hearts
+node tools/prepare-preview.mjs
+node tools/preview.mjs
+node --test tools/verify.mjs
+node tools/test-differential.mjs
+node tools/test-properties.mjs
+node tools/calibrate-levels.mjs
+node tools/test-mutation.mjs
+node tools/test-crypto-p2p.mjs
+node tools/test-e2e-edge.mjs
+```
+
+## GitHub 儲存庫、分支、Pages 來源、正式網址（冷卻後一鍵補發布）
+- 預計目的地：`https://github.com/peterkuo/hearts`（公開，`main` 根目錄啟用 Pages），正式網址：`https://peterkuo.github.io/hearts/`。
+- **冷卻解除後一鍵補發布指令**：
+```powershell
+Set-Location C:\projects\webApp\hearts
+gh repo create peterkuo/hearts --public --source=. --remote=origin --description "Hearts Classic & Taiwan Gong Zhu — 4-player trick-taking card game with Lv.1-6 AI, card tracker, and zero-trust Mental Poker P2P" --homepage "https://peterkuo.github.io/hearts/"
+node tools/publish.mjs
+gh api -X POST repos/peterkuo/hearts/pages -f "source[branch]=main" -f "source[path]=/"
+Set-Location C:\projects\webApp\webapp-kit
+node tools/catalog.mjs --add hearts "Hearts Classic"
+node tools/catalog.mjs --refresh
+```
+
+## 如何查核線上版本與本機待發布內容
+- 尚未建倉推送，本機 `main` 分支已完成 `v001` 初始提交並包含全部驗收證據與 `offline.html`。
+
+## 統計、搜尋驗證及索引狀態
+- `site.js` 已配置 GoatCounter 正式站條件（`https://taione.goatcounter.com/count?p=/hearts/&t=hearts`），本機／離線不送請求；待上線後實測。
+
+## 已測項目與結果、實機待測項目
+- 詳見 [AUDIT_REPORT.md](../AUDIT_REPORT.md)：6 道品質驗收與 `verify.mjs` 16/16 **全數 PASS**（含 12/12 突變體擊殺、2,000 局差分、L1–L6 嚴格單調校準、無頭 Edge 雙視窗 E2E 0 error）。
+- 待實機項目：冷卻後補建倉推送、Pages 部署與線上驗收、`webApps` 目錄同步、iPhone／Android 實機安裝與跨網路 WebRTC 對戰測試。
+
+## 已知限制與下一步
+- 公開清單一行介紹建議草稿（供總控窗口確認）：
+  - 繁中：「經典 4 人吃墩撲克，內建傷心小棧／Omnibus／台灣拱豬三流派、Lv.1–6 電腦、記牌斷門追蹤與零信任加密連線。」
+  - 英文：「Classic 4-player Hearts, Omnibus, and Taiwan Gong Zhu with Lv.1–6 AI, void tracker, puzzles, and encrypted P2P.」
+- **下一步**：冷卻後由總控窗口執行上方一鍵補發布指令，並將本作品經驗評估沉澱至 `KNOWLEDGE-POKER.md`。
