@@ -277,13 +277,9 @@
 
   function applyAppearance() {
     document.documentElement.dataset.felt = prefs.felt || 'pine';
-    const fs1 = document.getElementById('feltSelect');
     const fs2 = document.getElementById('helpFeltSelect');
-    if (fs1) fs1.value = prefs.felt;
     if (fs2) fs2.value = prefs.felt;
-    const fc1 = document.getElementById('fourColorToggle');
     const fc2 = document.getElementById('helpFourColor');
-    if (fc1) fc1.checked = Boolean(prefs.fourColor);
     if (fc2) fc2.checked = Boolean(prefs.fourColor);
   }
 
@@ -575,6 +571,10 @@
     state = res.state;
     selectedCards = [];
     evalCache = null;
+    if (p2p && p2p.isHost) {
+      if (state.phase === 'playing') p2p.broadcast({ type: 'phase_playing', leader: state.leader });
+      broadcastSpectatorSync();
+    }
     if (prefs.mode === 'local' && state.phase === 'expose') {
       const prev = viewSeat;
       viewSeat = determineNextViewSeat();
@@ -695,7 +695,11 @@
             const res = C.submitExpose(state, s, exp);
             if (res.ok) {
               state = res.state;
-              if (p2p) p2p.broadcast({ type: 'expose', seat: s, cards: exp });
+              if (p2p) {
+                p2p.broadcast({ type: 'expose', seat: s, cards: exp });
+                if (state.phase === 'playing') p2p.broadcast({ type: 'phase_playing', leader: state.leader });
+                broadcastSpectatorSync();
+              }
               renderAll();
               scheduleAiIfNeeded();
             }
@@ -831,6 +835,14 @@
         label += ' · ' + t('passDir_' + state.passDirection);
       }
       ruleTag.textContent = label;
+    }
+    const quickBtn = document.getElementById('quickVariantBtn');
+    if (quickBtn) {
+      const hideQuick = state.mode === 'puzzle' || (p2p && !p2p.isHost);
+      quickBtn.hidden = hideQuick;
+      if (!hideQuick) {
+        quickBtn.textContent = state.rules.pigGoatScoring ? t('switchToClassic') : t('switchToGongzhu');
+      }
     }
     const hbTag = document.getElementById('heartsStatusTag');
     if (hbTag) {
@@ -1039,7 +1051,7 @@
     if (state.phase === 'expose') {
       actBtn.textContent = selectedCards.length > 0 ? t('exposeSelected', { n: selectedCards.length }) : t('skipExpose');
       actBtn.disabled = !seatIsHuman(viewSeat) || state.exposeSubmitted[viewSeat];
-      if (skipBtn) skipBtn.hidden = false;
+      if (skipBtn) skipBtn.hidden = selectedCards.length === 0;
     } else if (state.phase === 'passing') {
       if (skipBtn) skipBtn.hidden = true;
       actBtn.textContent = t('passCountBtn', { n: selectedCards.length });
@@ -1280,6 +1292,18 @@
     } else {
       document.getElementById('resultSub').textContent = t('roundCompleteSub');
     }
+    const nonHostP2P = Boolean(p2p && !p2p.isHost);
+    const newMatchBtn = document.getElementById('resultNewMatchBtn');
+    const nextBtn = document.getElementById('resultNextBtn');
+    if (newMatchBtn) {
+      newMatchBtn.hidden = !matchOver || nonHostP2P;
+      newMatchBtn.disabled = nonHostP2P;
+    }
+    if (nextBtn) {
+      nextBtn.hidden = nonHostP2P;
+      nextBtn.classList.toggle('primary', !matchOver);
+      nextBtn.textContent = matchOver ? t('continueMatch') : t('nextRound');
+    }
 
     const cryptoEl = document.getElementById('resultCrypto');
     if (cryptoEl) {
@@ -1300,9 +1324,33 @@
   }
 
   // --- Mode / Rules / Seats Dialog ---
+  function populateTargetScoreSelect(isGongZhu, currentTarget) {
+    const sel = document.getElementById('rTargetScore');
+    if (!sel) return;
+    const opts = isGongZhu ? [500, 1000, 2000] : [50, 100, 150];
+    sel.replaceChildren();
+    for (const v of opts) {
+      const opt = document.createElement('option');
+      opt.value = String(v);
+      opt.textContent = isGongZhu ? ('±' + v) : String(v);
+      sel.append(opt);
+    }
+    const chosen = opts.includes(Number(currentTarget)) ? Number(currentTarget) : (isGongZhu ? 1000 : 100);
+    sel.value = String(chosen);
+  }
+
+  function syncModeDialogVisibility(mode) {
+    const p2pBox = document.getElementById('p2pLobbyBox');
+    const seatBox = document.getElementById('seatConfigBox');
+    const assistRow = document.getElementById('assistPolicyRow');
+    if (p2pBox) p2pBox.hidden = mode !== 'p2p';
+    if (seatBox) seatBox.hidden = mode !== 'local';
+    if (assistRow) assistRow.hidden = mode === 'solo';
+  }
+
   function syncModeDialogFromPrefs() {
     document.querySelectorAll('#modeSegRow .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === prefs.mode));
-    document.getElementById('p2pLobbyBox').hidden = prefs.mode !== 'p2p';
+    syncModeDialogVisibility(prefs.mode);
     document.getElementById('assistPolicySelect').value = prefs.assistPolicy;
     renderSeatConfigBox();
 
@@ -1318,6 +1366,7 @@
     document.getElementById('rPigGoat').checked = r.pigGoatScoring;
     document.getElementById('rTransformer').checked = r.transformer;
     document.getElementById('rExpose').checked = r.gongZhuExpose;
+    populateTargetScoreSelect(r.pigGoatScoring, r.targetScore);
     applyAppearance();
   }
 
@@ -1334,6 +1383,7 @@
   }
 
   function readRulesFromDialog() {
+    const pigGoat = document.getElementById('rPigGoat').checked;
     return C.normalizeRules({
       preset: document.querySelector('#presetSegRow .seg-btn.active')?.dataset.preset || 'custom',
       passMode: document.getElementById('rPassMode').value,
@@ -1343,9 +1393,10 @@
       firstTrickNoPoints: document.getElementById('rFirstNoPts').checked,
       breakHearts: document.getElementById('rBreakHearts').checked,
       queenBreaksHearts: document.getElementById('rQueenBreaks').checked,
-      pigGoatScoring: document.getElementById('rPigGoat').checked,
+      pigGoatScoring: pigGoat,
       transformer: document.getElementById('rTransformer').checked,
-      gongZhuExpose: document.getElementById('rExpose').checked
+      gongZhuExpose: document.getElementById('rExpose').checked,
+      targetScore: Number(document.getElementById('rTargetScore')?.value) || (pigGoat ? 1000 : 100)
     });
   }
 
@@ -1410,17 +1461,12 @@
           p2pDisconnectTimers.delete(seat);
           toast(t('peerReconnected', { name: seatName(seat) }));
         }
-        p2p.sendTo(peerId, {
-          type: 'seat_assign',
-          seat,
-          roomCode: p2pRoomCode,
-          rules: state.rules,
-          roundId: state.roundId,
-          passDirection: state.passDirection,
-          roundNum: state.roundNum,
-          cryptoVerified: state.cryptoVerified,
-          hand: state.hands[seat]
-        });
+        if (state && state.phase === 'passing' && p2pCommitState) {
+          p2pCommitState.commits[seat] = null;
+          p2pCommitState.reveals[seat] = null;
+          p2pCommitState.salts[seat] = null;
+        }
+        sendSeatAssignToPeer(peerId, seat);
         updateP2PInfo();
         renderAll();
       },
@@ -1454,21 +1500,68 @@
     updateP2PInfo();
   }
 
-  function launchHostEncryptedRound() {
+  function sendSeatAssignToPeer(peerId, seat) {
+    if (!p2p || !state) return;
+    p2p.sendTo(peerId, {
+      type: 'seat_assign',
+      seat,
+      roomCode: p2pRoomCode,
+      rules: state.rules,
+      roundId: state.roundId,
+      passDirection: state.passDirection,
+      roundNum: state.roundNum,
+      phase: state.phase,
+      leader: state.leader,
+      turn: state.turn,
+      trickNumber: state.trickNumber,
+      heartsBroken: state.heartsBroken,
+      exposedBySeat: state.exposedBySeat,
+      exposeSubmitted: state.exposeSubmitted,
+      currentTrick: state.currentTrick,
+      takenBySeat: state.takenBySeat,
+      playedBySeat: state.playedBySeat,
+      voidSuits: state.voidSuits,
+      suitPlayedOnce: state.suitPlayedOnce,
+      handCounts: state.hands.map(h => h.length),
+      passCommits: p2pCommitState ? p2pCommitState.commits.slice() : null,
+      cryptoVerified: state.cryptoVerified,
+      hand: state.hands[seat].slice()
+    });
+  }
+
+  function broadcastSpectatorSync() {
+    if (!p2p || !p2p.isHost || !state) return;
+    p2p.broadcast({ type: 'spectator_sync', state: makeSpectatorView() }, 'spectator');
+  }
+
+  function launchHostEncryptedRound(opts) {
+    const o = opts || {};
     // Run zero-trust 257-bit SRA shuffle & per-card lock verification (Mode A: 13 cards per seat)
     const proto = MP.runFullProtocol(['s0', 's1', 's2', 's3'], { deckSize: 52, handSize: 13 });
     const dealt = proto.dealHands();
     p2pProofBundle = proto.buildProofBundle();
     const verified = MP.verifyProofBundle(p2pProofBundle).ok;
     const hands = [dealt.s0, dealt.s1, dealt.s2, dealt.s3];
-    startNewRound({ hands, mode: 'p2p', cryptoVerified: verified, skipSra: true });
+    startNewRound({
+      hands,
+      mode: 'p2p',
+      cryptoVerified: verified,
+      skipSra: true,
+      nextRound: Boolean(o.nextRound),
+      roundNum: o.roundNum
+    });
     p2pCommitState = { roundId: state.roundId, commits: [null, null, null, null], reveals: [null, null, null, null], salts: [null, null, null, null], myCards: null };
+    for (let s = 1; s < 4; s++) {
+      if (p2pSeatPeers[s]) sendSeatAssignToPeer(p2pSeatPeers[s], s);
+    }
+    broadcastSpectatorSync();
   }
 
   function makeSpectatorView() {
     return {
       rules: state.rules,
       roundNum: state.roundNum,
+      roundId: state.roundId,
       phase: state.phase,
       passDirection: state.passDirection,
       currentTrick: state.currentTrick,
@@ -1476,11 +1569,56 @@
       playedBySeat: state.playedBySeat,
       voidSuits: state.voidSuits,
       exposedBySeat: state.exposedBySeat,
+      exposeSubmitted: state.exposeSubmitted,
+      suitPlayedOnce: state.suitPlayedOnce,
       heartsBroken: state.heartsBroken,
+      leader: state.leader,
       turn: state.turn,
       trickNumber: state.trickNumber,
-      handCounts: state.hands.map(h => h.length)
+      handCounts: state.hands.map(h => h.length),
+      cryptoVerified: state.cryptoVerified,
+      moveLog: state.moveLog,
+      roundScore: state.roundScore
     };
+  }
+
+  function applySpectatorSnapshot(snap) {
+    if (!snap || typeof snap !== 'object') return;
+    clearTimers();
+    lastCompletedTrick = null;
+    selectedCards = [];
+    evalCache = null;
+    const counts = Array.isArray(snap.handCounts) && snap.handCounts.length === 4 ? snap.handCounts : [13, 13, 13, 13];
+    const placeholder = counts.map(cnt => new Array(Math.max(0, Number(cnt) || 0)).fill(-1));
+    const st = C.createRound({
+      rules: snap.rules || prefs.rules,
+      mode: 'p2p',
+      roundNum: snap.roundNum || 1,
+      roundId: snap.roundId || 'spectate',
+      passDirection: snap.passDirection || 'none',
+      hands: placeholder,
+      cryptoVerified: Boolean(snap.cryptoVerified),
+      hiddenSeats: [true, true, true, true],
+      skipExpose: true
+    });
+    st.phase = snap.phase || st.phase;
+    st.currentTrick = Array.isArray(snap.currentTrick) ? snap.currentTrick.map(p => ({ seat: p.seat, card: p.card })) : [];
+    st.takenBySeat = Array.isArray(snap.takenBySeat) ? snap.takenBySeat.map(a => a.slice()) : [[], [], [], []];
+    st.playedBySeat = Array.isArray(snap.playedBySeat) ? snap.playedBySeat.map(a => a.slice()) : [[], [], [], []];
+    st.voidSuits = Array.isArray(snap.voidSuits) ? snap.voidSuits.map(a => a.slice()) : st.voidSuits;
+    st.exposedBySeat = Array.isArray(snap.exposedBySeat) ? snap.exposedBySeat.map(a => a.slice()) : [[], [], [], []];
+    st.exposeSubmitted = Array.isArray(snap.exposeSubmitted) ? snap.exposeSubmitted.slice() : [true, true, true, true];
+    st.suitPlayedOnce = Array.isArray(snap.suitPlayedOnce) ? snap.suitPlayedOnce.slice() : st.suitPlayedOnce;
+    st.heartsBroken = Boolean(snap.heartsBroken);
+    st.leader = snap.leader == null ? 0 : snap.leader;
+    st.turn = snap.turn == null ? st.leader : snap.turn;
+    st.trickNumber = Number(snap.trickNumber) || 0;
+    st.moveLog = Array.isArray(snap.moveLog) ? snap.moveLog.map(m => Object.assign({}, m)) : [];
+    st.roundScore = snap.roundScore || null;
+    state = st;
+    prefs.rules = C.normalizeRules(st.rules);
+    viewSeat = 0;
+    renderAll();
   }
 
   function checkHostAiCommits() {
@@ -1493,7 +1631,7 @@
         p2pCommitState.commits[s] = com.commitment;
         p2pCommitState.salts[s] = com.salt;
         p2pCommitState.reveals[s] = cards;
-        p2p.broadcast({ type: 'pass_commit', seat: s, commitment: com.commitment });
+        p2p.broadcast({ type: 'pass_commit', seat: s, commitment: com.commitment }, 'player');
       }
     }
     maybeRevealMyPass();
@@ -1506,41 +1644,65 @@
       const seat = p2pMySeat;
       if (seat >= 0 && !p2pCommitState.reveals[seat]) {
         p2pCommitState.reveals[seat] = p2pCommitState.myCards.slice();
-        p2p.broadcast({ type: 'pass_reveal_private', seat, cards: p2pCommitState.myCards, salt: p2pCommitState.salts[seat] });
-        if (p2p.isHost) {
-          for (let s = 1; s < 4; s++) {
-            if (!p2pSeatPeers[s] && p2pCommitState.reveals[s]) {
-              p2p.broadcast({ type: 'pass_reveal_private', seat: s, cards: p2pCommitState.reveals[s], salt: p2pCommitState.salts[s] });
-            }
-          }
+        if (!p2p.isHost) {
+          // Guest reveals ONLY to host (host validates & forwards privately to recipient only)
+          p2p.broadcast({ type: 'pass_reveal_private', seat, cards: p2pCommitState.myCards, salt: p2pCommitState.salts[seat] });
+        } else {
+          tryCompleteCommittedPass();
         }
       }
     }
   }
 
   function tryCompleteCommittedPass() {
-    if (!p2pCommitState || !state || state.phase !== 'passing') return;
+    if (!p2p || !p2p.isHost || !p2pCommitState || !state || state.phase !== 'passing') return;
     if (!p2pCommitState.reveals.every(r => Array.isArray(r) && r.length === 3)) return;
+    const savedReveals = p2pCommitState.reveals.map(r => r.slice());
+    const savedSalts = p2pCommitState.salts.slice();
+    const dir = state.passDirection;
     for (let s = 0; s < 4; s++) {
-      const ok = C.verifyPassCommitment(state.roundId, s, p2pCommitState.reveals[s], p2pCommitState.salts[s], p2pCommitState.commits[s]);
+      const ok = C.verifyPassCommitment(state.roundId, s, savedReveals[s], savedSalts[s], p2pCommitState.commits[s]);
       if (!ok) { toast(t('cryptoFailed')); return; }
-      const res = C.submitPass(state, s, p2pCommitState.reveals[s]);
+      const res = C.submitPass(state, s, savedReveals[s]);
       if (res.ok) state = res.state;
     }
     p2pCommitState = null;
+    // Privately deliver ONLY each remote human's incoming 3 cards (never broadcast others' passes!)
+    for (let target = 1; target < 4; target++) {
+      if (!p2pSeatPeers[target]) continue;
+      const fromSeat = [0, 1, 2, 3].find(s => C.getPassTargetSeat(s, dir) === target);
+      p2p.sendTo(p2pSeatPeers[target], {
+        type: 'pass_received',
+        fromSeat,
+        cards: savedReveals[fromSeat],
+        salt: savedSalts[fromSeat],
+        leader: state.leader
+      });
+    }
+    broadcastSpectatorSync();
     renderAll();
     scheduleAiIfNeeded();
   }
 
-  function handleP2PMessage(msg) {
+  function handleP2PMessage(msg, fromPeer) {
     if (!msg || typeof msg !== 'object') return;
     if (msg.type === 'seat_assign' && !p2p.isHost) {
+      clearTimers();
+      lastCompletedTrick = null;
+      selectedCards = [];
+      evalCache = null;
+      scoredCurrentRound = false;
+      undoStack = [];
+      redoStack = [];
       p2pMySeat = msg.seat;
       viewSeat = msg.seat;
+      const counts = Array.isArray(msg.handCounts) && msg.handCounts.length === 4 ? msg.handCounts : [13, 13, 13, 13];
       const placeholder = [[], [], [], []];
-      placeholder[msg.seat] = msg.hand.slice();
-      for (let s = 0; s < 4; s++) if (s !== msg.seat) placeholder[s] = new Array(13).fill(0);
-      state = C.createRound({
+      for (let s = 0; s < 4; s++) {
+        placeholder[s] = s === msg.seat ? C.sortBySuit(msg.hand.slice(), true) : new Array(Math.max(0, Number(counts[s]) || 0)).fill(-1);
+      }
+      const hiddenSeats = [0, 1, 2, 3].map(s => s !== msg.seat);
+      const st = C.createRound({
         rules: msg.rules,
         mode: 'p2p',
         roundNum: msg.roundNum || 1,
@@ -1548,31 +1710,68 @@
         passDirection: msg.passDirection,
         hands: placeholder,
         cryptoVerified: Boolean(msg.cryptoVerified),
+        hiddenSeats,
         skipExpose: !msg.rules.gongZhuExpose
       });
-      // Replace opponent placeholders with distinct dummies? Keep length 13 cleanly via hidden flag
-      state.hands[msg.seat] = C.sortBySuit(msg.hand.slice(), true);
-      p2pCommitState = { roundId: state.roundId, commits: [null, null, null, null], reveals: [null, null, null, null], salts: [null, null, null, null], myCards: null };
+      st.hands[msg.seat] = C.sortBySuit(msg.hand.slice(), true);
+      if (msg.phase) st.phase = msg.phase;
+      if (msg.leader != null) st.leader = msg.leader;
+      if (msg.turn != null) st.turn = msg.turn;
+      if (msg.trickNumber != null) st.trickNumber = msg.trickNumber;
+      if (msg.heartsBroken != null) st.heartsBroken = Boolean(msg.heartsBroken);
+      if (Array.isArray(msg.exposedBySeat)) st.exposedBySeat = msg.exposedBySeat.map(a => a.slice());
+      if (Array.isArray(msg.exposeSubmitted)) st.exposeSubmitted = msg.exposeSubmitted.slice();
+      if (Array.isArray(msg.currentTrick)) st.currentTrick = msg.currentTrick.map(p => ({ seat: p.seat, card: p.card }));
+      if (Array.isArray(msg.takenBySeat)) st.takenBySeat = msg.takenBySeat.map(a => a.slice());
+      if (Array.isArray(msg.playedBySeat)) st.playedBySeat = msg.playedBySeat.map(a => a.slice());
+      if (Array.isArray(msg.voidSuits)) st.voidSuits = msg.voidSuits.map(a => a.slice());
+      if (Array.isArray(msg.suitPlayedOnce)) st.suitPlayedOnce = msg.suitPlayedOnce.slice();
+      state = st;
+      prefs.rules = C.normalizeRules(st.rules);
+      const commits = Array.isArray(msg.passCommits) && msg.passCommits.length === 4 ? msg.passCommits.slice() : [null, null, null, null];
+      p2pCommitState = { roundId: state.roundId, commits, reveals: [null, null, null, null], salts: [null, null, null, null], myCards: null };
       savePrefs();
       renderAll();
       return;
     }
     if (msg.type === 'spectator_sync') {
-      toast(t('modeSpectate'));
+      applySpectatorSnapshot(msg.state);
+      return;
+    }
+    if (msg.type === 'phase_playing' && !p2p.isHost && state) {
+      state.phase = 'playing';
+      state.leader = msg.leader;
+      state.turn = msg.leader;
+      renderAll();
       return;
     }
     if (msg.type === 'expose' && state) {
+      if (p2p.isHost && fromPeer && p2pSeatPeers[msg.seat] !== fromPeer) return;
       const res = C.submitExpose(state, msg.seat, msg.cards);
-      if (res.ok) { state = res.state; renderAll(); scheduleAiIfNeeded(); }
+      if (res.ok) {
+        state = res.state;
+        if (p2p.isHost) {
+          p2p.broadcast(msg, null, fromPeer);
+          if (state.phase === 'playing') p2p.broadcast({ type: 'phase_playing', leader: state.leader });
+          broadcastSpectatorSync();
+        }
+        renderAll();
+        scheduleAiIfNeeded();
+      }
       return;
     }
     if (msg.type === 'pass_commit' && p2pCommitState) {
+      if (p2p.isHost && fromPeer && p2pSeatPeers[msg.seat] !== fromPeer) return;
       p2pCommitState.commits[msg.seat] = msg.commitment;
-      if (p2p.isHost) checkHostAiCommits();
+      if (p2p.isHost) {
+        p2p.broadcast({ type: 'pass_commit', seat: msg.seat, commitment: msg.commitment }, 'player', fromPeer);
+        checkHostAiCommits();
+      }
       maybeRevealMyPass();
       return;
     }
-    if (msg.type === 'pass_reveal_private' && p2pCommitState) {
+    if (msg.type === 'pass_reveal_private' && p2pCommitState && p2p.isHost) {
+      if (fromPeer && p2pSeatPeers[msg.seat] !== fromPeer) return;
       const ok = C.verifyPassCommitment(state.roundId, msg.seat, msg.cards, msg.salt, p2pCommitState.commits[msg.seat]);
       if (!ok) { toast(t('cryptoFailed')); return; }
       p2pCommitState.reveals[msg.seat] = msg.cards;
@@ -1580,9 +1779,34 @@
       tryCompleteCommittedPass();
       return;
     }
+    if (msg.type === 'pass_received' && !p2p.isHost && state && state.phase === 'passing') {
+      if (p2pCommitState && p2pCommitState.commits[msg.fromSeat]) {
+        const ok = C.verifyPassCommitment(state.roundId, msg.fromSeat, msg.cards, msg.salt, p2pCommitState.commits[msg.fromSeat]);
+        if (!ok) { toast(t('cryptoFailed')); return; }
+      }
+      const sent = p2pCommitState && p2pCommitState.myCards ? p2pCommitState.myCards : [];
+      const next = C.cloneState(state);
+      next.passHistory[p2pMySeat] = sent.slice();
+      next.hands[p2pMySeat] = C.sortBySuit(
+        next.hands[p2pMySeat].filter(c => !sent.includes(c)).concat(msg.cards || []),
+        true
+      );
+      next.pendingPass = [null, null, null, null];
+      next.moveLog.push({ type: 'passComplete', direction: next.passDirection });
+      next.phase = 'playing';
+      next.leader = msg.leader;
+      next.turn = msg.leader;
+      state = next;
+      p2pCommitState = null;
+      renderAll();
+      return;
+    }
     if (msg.type === 'play' && state) {
-      if (p2p.isHost) p2p.broadcast(msg);
-      applyPlayStep(msg.seat, msg.card, false);
+      if (p2p.isHost && fromPeer && p2pSeatPeers[msg.seat] !== fromPeer) return;
+      const applied = applyPlayStep(msg.seat, msg.card, false);
+      if (applied && p2p.isHost) {
+        p2p.broadcast(msg, null, fromPeer);
+      }
       return;
     }
     if (msg.type === 'undo_req') {
@@ -1627,12 +1851,26 @@
     return u.toString();
   }
 
+  function buildRoundSummaryText() {
+    if (!state || state.phase !== 'ended' || !state.roundScore) return '';
+    const sc = state.roundScore;
+    const ruleName = t(C.ruleSummaryKey(state.rules));
+    const parts = [0, 1, 2, 3].map(s => {
+      const d = C.nz(sc.deltas[s]);
+      return seatName(s) + ' ' + (d > 0 ? '+' + d : d);
+    });
+    return t('appTitle') + ' (' + ruleName + ') · R' + state.roundNum + ': ' + parts.join(', ');
+  }
+
   function openShareDialog() {
     const shareUrl = buildShareUrl();
+    const summary = buildRoundSummaryText();
     document.getElementById('shareUrlInput').value = shareUrl;
-    document.getElementById('shareDesc').textContent = p2p && p2pRoomCode
-      ? t('roomLabel', { code: p2pRoomCode })
-      : (state?.mode === 'puzzle' ? t('sharePuzzleDesc') : t('shareRuleDesc'));
+    document.getElementById('shareDesc').textContent = summary
+      ? summary
+      : (p2p && p2pRoomCode
+        ? t('roomLabel', { code: p2pRoomCode })
+        : (state?.mode === 'puzzle' ? t('sharePuzzleDesc') : t('shareRuleDesc')));
     const qrBox = document.getElementById('shareQrBox');
     if (qrBox && typeof window.QrEncode === 'function') {
       try {
@@ -1740,7 +1978,46 @@
       renderActionButtons();
     });
 
-    // Toolbar
+    // Toolbar & two-tap confirmation helpers
+    let resetConfirmTimer = null;
+    let newRoundConfirmTimer = null;
+    const resetBtn = document.getElementById('resetScoreBtn');
+    const newRoundBtn = document.getElementById('newRoundBtn');
+
+    function clearResetConfirm() {
+      if (resetConfirmTimer) { clearTimeout(resetConfirmTimer); resetConfirmTimer = null; }
+      if (resetBtn) {
+        resetBtn.classList.remove('confirming');
+        resetBtn.textContent = t('resetScores');
+      }
+    }
+    function clearNewRoundConfirm() {
+      if (newRoundConfirmTimer) { clearTimeout(newRoundConfirmTimer); newRoundConfirmTimer = null; }
+      if (newRoundBtn) {
+        newRoundBtn.classList.remove('confirming');
+        newRoundBtn.textContent = t('newRound');
+      }
+    }
+
+    function handleStartNextRound(resetScores) {
+      if (p2p && !p2p.isHost) {
+        toast(t('hostOnlyAction'));
+        return;
+      }
+      if (resetScores) {
+        const b = activeScoreBucket();
+        b.rounds = 0;
+        b.totals = [0, 0, 0, 0];
+        prefs.matchRound = 1;
+        savePrefs();
+      }
+      if (p2p && p2p.isHost) {
+        launchHostEncryptedRound({ nextRound: !resetScores, roundNum: resetScores ? 1 : undefined });
+      } else {
+        startNewRound({ nextRound: !resetScores, roundNum: resetScores ? 1 : undefined });
+      }
+    }
+
     document.getElementById('undoBtn').addEventListener('click', requestUndo);
     document.getElementById('redoBtn').addEventListener('click', performForward);
     document.getElementById('evalToggleBtn').addEventListener('click', () => {
@@ -1748,15 +2025,37 @@
       evalEnabled = !evalEnabled;
       renderAll();
     });
-    document.getElementById('newRoundBtn').addEventListener('click', () => startNewRound({ nextRound: true }));
-    document.getElementById('resultNextBtn').addEventListener('click', () => startNewRound({ nextRound: true }));
+    newRoundBtn.addEventListener('click', () => {
+      if (p2p && !p2p.isHost) { toast(t('hostOnlyAction')); return; }
+      const inProgress = state && state.phase !== 'ended' && state.moveLog.length > 0;
+      if (inProgress && !newRoundConfirmTimer) {
+        newRoundBtn.classList.add('confirming');
+        newRoundBtn.textContent = t('confirmNew');
+        toast(t('tapAgainNew'));
+        newRoundConfirmTimer = setTimeout(clearNewRoundConfirm, 3000);
+        return;
+      }
+      clearNewRoundConfirm();
+      handleStartNextRound(false);
+    });
+    document.getElementById('resultNextBtn').addEventListener('click', () => handleStartNextRound(false));
+    document.getElementById('resultNewMatchBtn').addEventListener('click', () => handleStartNextRound(true));
     document.getElementById('resultReplayBtn').addEventListener('click', () => {
       document.getElementById('roundResult').hidden = true;
       document.getElementById('sideTabRecord')?.click();
       document.getElementById('tabRecord')?.click();
     });
-    document.getElementById('resetScoreBtn').addEventListener('click', () => {
+    resetBtn.addEventListener('click', () => {
       const b = activeScoreBucket();
+      const hasData = b.rounds > 0 || b.totals.some(v => v !== 0);
+      if (hasData && !resetConfirmTimer) {
+        resetBtn.classList.add('confirming');
+        resetBtn.textContent = t('confirmReset');
+        toast(t('tapAgainReset'));
+        resetConfirmTimer = setTimeout(clearResetConfirm, 3000);
+        return;
+      }
+      clearResetConfirm();
       b.rounds = 0;
       b.totals = [0, 0, 0, 0];
       prefs.matchRound = 1;
@@ -1764,6 +2063,20 @@
       renderScoreboard();
       renderSeatsAndBadges();
       toast(t('scoresResetDone'));
+    });
+
+    // Quick variant switch & ruleTag shortcut on table felt
+    document.getElementById('ruleTag').addEventListener('click', () => {
+      syncModeDialogFromPrefs();
+      document.getElementById('modeDialog').showModal();
+    });
+    document.getElementById('quickVariantBtn').addEventListener('click', () => {
+      if (p2p && !p2p.isHost) { toast(t('hostOnlyAction')); return; }
+      const targetPreset = state && state.rules.pigGoatScoring ? 'classic' : 'gongzhu';
+      prefs.rules = C.normalizeRules(C.RULE_PRESETS[targetPreset]);
+      savePrefs();
+      if (p2p && p2p.isHost) launchHostEncryptedRound({ roundNum: 1 });
+      else startNewRound({ rules: prefs.rules, roundNum: 1 });
     });
 
     // Desktop side tabs & Mobile 4 bottom tabs
@@ -1795,8 +2108,11 @@
       btn.addEventListener('click', () => {
         const m = btn.dataset.mode;
         document.querySelectorAll('#modeSegRow .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
-        document.getElementById('p2pLobbyBox').hidden = m !== 'p2p';
+        syncModeDialogVisibility(m);
       });
+    });
+    document.getElementById('rPigGoat').addEventListener('change', ev => {
+      populateTargetScoreSelect(ev.target.checked, null);
     });
     document.querySelectorAll('#presetSegRow .seg-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1814,6 +2130,7 @@
         document.getElementById('rPigGoat').checked = p.pigGoatScoring;
         document.getElementById('rTransformer').checked = p.transformer;
         document.getElementById('rExpose').checked = p.gongZhuExpose;
+        populateTargetScoreSelect(p.pigGoatScoring, p.targetScore);
       });
     });
     document.getElementById('applyModeBtn').addEventListener('click', () => {
@@ -1829,8 +2146,6 @@
         prefs.seats[s].aiLevel = Number(sel.value) || 3;
       });
       prefs.rules = readRulesFromDialog();
-      prefs.felt = document.getElementById('feltSelect').value;
-      prefs.fourColor = document.getElementById('fourColorToggle').checked;
       savePrefs();
       document.getElementById('modeDialog').close();
       if (m !== 'p2p') { cleanupP2P(); startNewRound({ rules: prefs.rules, roundNum: 1 }); }
@@ -1863,17 +2178,11 @@
       startNewRound({ roundNum: 1 });
     });
 
-    // Appearance mirrors in Help
+    // Appearance in Help
     document.getElementById('helpFeltSelect').addEventListener('change', ev => {
       prefs.felt = ev.target.value; savePrefs(); applyAppearance();
     });
     document.getElementById('helpFourColor').addEventListener('change', ev => {
-      prefs.fourColor = ev.target.checked; savePrefs(); renderAll();
-    });
-    document.getElementById('feltSelect').addEventListener('change', ev => {
-      prefs.felt = ev.target.value; savePrefs(); applyAppearance();
-    });
-    document.getElementById('fourColorToggle').addEventListener('change', ev => {
       prefs.fourColor = ev.target.checked; savePrefs(); renderAll();
     });
 
@@ -1939,7 +2248,9 @@
     // Share actions
     document.getElementById('shareCopyLinkBtn').addEventListener('click', async () => {
       const shareUrl = document.getElementById('shareUrlInput').value;
-      try { await navigator.clipboard.writeText(shareUrl); toast(t('copied')); }
+      const summary = buildRoundSummaryText();
+      const payload = summary ? (summary + '\n' + shareUrl) : shareUrl;
+      try { await navigator.clipboard.writeText(payload); toast(t('copied')); }
       catch { toast(t('copyFallback')); }
     });
     document.getElementById('shareCopyRecordBtn').addEventListener('click', async () => {
@@ -1948,7 +2259,8 @@
     });
     document.getElementById('shareNativeBtn').addEventListener('click', async () => {
       const shareUrl = document.getElementById('shareUrlInput').value;
-      try { await navigator.share({ title: t('appTitle'), url: shareUrl }); } catch { /* cancelled */ }
+      const summary = buildRoundSummaryText();
+      try { await navigator.share({ title: t('appTitle'), text: summary || undefined, url: shareUrl }); } catch { /* cancelled */ }
     });
 
     // Fatal recovery (safe refresh without forbidden API names)
@@ -1966,10 +2278,15 @@
   window.HeartsApp = {
     getState: () => state ? {
       phase: state.phase,
+      roundNum: state.roundNum,
       passDirection: state.passDirection,
       trickNumber: state.trickNumber,
+      playedCount: state.playedBySeat.reduce((sum, a) => sum + a.length, 0),
       turn: state.turn,
+      mySeat: p2p ? p2pMySeat : viewSeat,
       handCount: state.hands[viewSeat]?.length || 0,
+      hand: (state.hiddenSeats && state.hiddenSeats[viewSeat]) ? [] : (state.hands[viewSeat] || []).slice(),
+      legal: state.phase === 'playing' && state.turn === viewSeat ? C.getLegalPlays(state, viewSeat) : [],
       selected: selectedCards.slice(),
       rules: C.encodeRules(state.rules),
       preset: state.rules.preset,

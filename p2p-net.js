@@ -38,7 +38,7 @@
     if (!msg || typeof msg !== 'object') return null;
     if (root.MentalPoker && !root.MentalPoker.sanitizeForSpectator(msg)) return null;
     // Never leak unrevealed pass choices or private hand snapshots to spectators
-    if (msg.type === 'pass_reveal_private' || msg.type === 'private_hand') return null;
+    if (msg.type === 'pass_reveal_private' || msg.type === 'pass_received' || msg.type === 'private_hand' || msg.type === 'seat_assign') return null;
     return msg;
   }
 
@@ -316,9 +316,10 @@
       if (entry && entry.open) entry.send(msg);
     }
 
-    broadcast(msg, filterRole) {
+    broadcast(msg, filterRole, excludePeer) {
       for (const [pid, entry] of this.conns) {
         if (!entry.open) continue;
+        if (excludePeer && pid === excludePeer) continue;
         if (filterRole && entry.role !== filterRole) continue;
         if (entry.role === 'spectator') {
           const safe = filterForSpectator(msg);

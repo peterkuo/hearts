@@ -200,6 +200,24 @@ button, select, input, textarea { font: inherit; color: inherit; }
   color: var(--felt-muted);
   white-space: nowrap;
 }
+.rule-tag-btn, .rule-quick-btn {
+  cursor: pointer;
+  font-weight: 700;
+  line-height: 1.35;
+  transition: background 0.15s, border-color 0.15s;
+}
+.rule-tag-btn:hover, .rule-quick-btn:hover {
+  border-color: rgba(240, 201, 105, 0.7);
+  color: var(--felt-ink);
+}
+.rule-quick-btn {
+  color: #f6e2a5;
+  border-color: rgba(246, 226, 165, 0.4);
+}
+html[data-felt="linen"] .rule-quick-btn {
+  color: #213c32;
+  border-color: rgba(56, 87, 74, 0.35);
+}
 .hearts-status-tag.broken { color: #f6b2ab; border-color: rgba(246, 178, 171, 0.5); }
 .crypto-badge { color: #b9e6c7; }
 .host-ai-badge { color: #f6d59a; }
@@ -489,6 +507,11 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
 }
 .tool-btn:hover:not(:disabled) { background: var(--surface-2); }
 .tool-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+.tool-btn.confirming, .mini-btn.confirming {
+  background: #fcebe9;
+  border-color: var(--danger);
+  color: var(--danger);
+}
 .eval-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 
 .side-card {
@@ -724,6 +747,20 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
 .seg-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .seg-btn { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); font-size: 0.82rem; font-weight: 700; cursor: pointer; }
 .seg-btn.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.custom-rules-details {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px 9px;
+  background: var(--bg);
+}
+.custom-rules-details > summary {
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--accent);
+  user-select: none;
+}
+.custom-rules-details[open] > summary { margin-bottom: 8px; }
 .rules-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .field-check, .field-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.82rem; }
 .field-check { flex-direction: column; align-items: stretch; gap: 3px; }

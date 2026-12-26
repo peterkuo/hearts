@@ -159,19 +159,38 @@ try {
   assert.equal(trk.pigHighlight, 1);
   assert.equal(trk.heartHighlight, 13);
 
-  // Switch preset to Taiwan Gong Zhu & verify goat + transformer highlights appear!
+  // Switch preset to Taiwan Gong Zhu & verify goat + transformer highlights + no duplicate skipExpose button!
   await desk.client.eval(`window.HeartsApp.setRulesPreset('gongzhu')`);
   await wait(250);
   const gz = await desk.client.eval(`({
     preset: window.HeartsApp.getState().preset,
     phase: window.HeartsApp.getState().phase,
     goatHighlight: document.querySelectorAll('#deckMatrix .key-goat').length,
-    transHighlight: document.querySelectorAll('#deckMatrix .key-trans').length
+    transHighlight: document.querySelectorAll('#deckMatrix .key-trans').length,
+    skipHiddenWhenEmpty: document.getElementById('skipExposeBtn')?.hidden === true,
+    quickBtnVisible: document.getElementById('quickVariantBtn')?.hidden === false
   })`);
   assert.equal(gz.preset, 'gongzhu');
   assert.equal(gz.phase, 'expose');
   assert.equal(gz.goatHighlight, 1);
   assert.equal(gz.transHighlight, 1);
+  assert.equal(gz.skipHiddenWhenEmpty, true, 'skipExposeBtn must be hidden when 0 cards selected');
+  assert.equal(gz.quickBtnVisible, true, 'quickVariantBtn must be visible on felt');
+
+  // Verify slimmed #modeDialog (seatConfigBox hidden in solo, targetScore present, duplicate feltSelect removed)
+  await desk.client.eval(`document.getElementById('modeBtn').click()`);
+  await wait(120);
+  const modeCheck = await desk.client.eval(`({
+    seatHiddenInSolo: document.getElementById('seatConfigBox')?.hidden === true,
+    hasTargetScore: !!document.getElementById('rTargetScore'),
+    noDupFelt: !document.getElementById('feltSelect'),
+    hasDetails: !!document.getElementById('customRulesDetails')
+  })`);
+  assert.equal(modeCheck.seatHiddenInSolo, true, 'seatConfigBox must be hidden in solo mode');
+  assert.equal(modeCheck.hasTargetScore, true, 'rTargetScore must exist');
+  assert.equal(modeCheck.noDupFelt, true, 'duplicate feltSelect must be removed from modeDialog');
+  assert.equal(modeCheck.hasDetails, true, 'customRulesDetails must exist');
+  await desk.client.eval(`document.getElementById('modeDialog').close()`);
 
   // Open Eval panel ("◎ 評估")
   await desk.client.eval(`document.getElementById('sideTabEval').click(); document.getElementById('evalToggleBtn').click()`);
@@ -230,22 +249,77 @@ try {
   const selAfter = await mob.client.eval(`window.HeartsApp.getState().selected`);
   assert.deepEqual(selAfter, selBefore, 'Switching 4 mobile tabs must preserve selected cards!');
 
-  // ---- 3. Dual-window same-browser P2P (SRA 13-card deal!) ----
-  const host = await openTab(url + '?lang=en');
-  const guest = await openTab(url + '?lang=en');
+  // ---- 3. Tri-window same-browser P2P (Host + Guest + Spectator: SRA deal -> Pass -> Play Trick -> Next Round) ----
+  const host = await openTab(url + '?lang=en&rules=CR2110A0000100');
+  const guest = await openTab(url + '?lang=en&rules=CR2110A0000100');
+  const spec = await openTab(url + '?lang=en&rules=CR2110A0000100');
   watchErrors(host.client, 'p2p-host');
   watchErrors(guest.client, 'p2p-guest');
+  watchErrors(spec.client, 'p2p-spec');
   await wait(450);
   await host.client.eval(`window.HeartsApp.startLocalP2P({ isHost: true, roomCode: 'HT77', role: 'player' })`);
   await wait(600);
   await guest.client.eval(`window.HeartsApp.startLocalP2P({ isHost: false, roomCode: 'HT77', role: 'player' })`);
-  await wait(600);
+  await wait(500);
+  await spec.client.eval(`window.HeartsApp.startLocalP2P({ isHost: false, roomCode: 'HT77', role: 'spectator' })`);
+  await wait(500);
   const hs = await host.client.eval(`window.HeartsApp.getState()`);
   const gs = await guest.client.eval(`window.HeartsApp.getState()`);
+  const ss = await spec.client.eval(`window.HeartsApp.getState()`);
   assert.equal(hs.room, 'HT77');
   assert.equal(gs.room, 'HT77');
+  assert.equal(ss.room, 'HT77');
   assert.equal(hs.cryptoVerified, true, 'Host SRA proof must verify');
   assert.equal(gs.handCount, 13, 'Guest must receive 13 private cards');
+  assert.equal(ss.phase, hs.phase, 'Spectator must sync initial phase');
+
+  // Complete SHA-256 Commit-Reveal pass on both Host and Guest
+  if (hs.phase === 'passing') {
+    await host.client.eval(`(() => { const b = document.querySelectorAll('#playerHand .card-btn'); b[0].click(); b[1].click(); b[2].click(); document.getElementById('actionBtn').click(); })()`);
+    await guest.client.eval(`(() => { const b = document.querySelectorAll('#playerHand .card-btn'); b[0].click(); b[1].click(); b[2].click(); document.getElementById('actionBtn').click(); })()`);
+    await wait(700);
+  }
+  const hsPlay = await host.client.eval(`window.HeartsApp.getState()`);
+  const gsPlay = await guest.client.eval(`window.HeartsApp.getState()`);
+  const ssPlay = await spec.client.eval(`window.HeartsApp.getState()`);
+  assert.equal(hsPlay.phase, 'playing', 'Host must enter playing phase after pass');
+  assert.equal(gsPlay.phase, 'playing', 'Guest must enter playing phase after pass');
+  assert.equal(ssPlay.phase, 'playing', 'Spectator must sync playing phase after pass');
+
+  // Drive at least 1 complete trick (4 cards) across Host, Guest, and AI seats!
+  for (let step = 0; step < 16; step++) {
+    const curH = await host.client.eval(`window.HeartsApp.getState()`);
+    if (curH.trickNumber >= 1) break;
+    if (curH.turn === curH.mySeat && curH.legal.length > 0) {
+      await host.client.eval(`(() => { const st = window.HeartsApp.getState(); const btn = document.querySelector('#playerHand .card-btn[data-card="' + st.legal[0] + '"]'); btn.click(); document.getElementById('actionBtn').click(); })()`);
+    } else {
+      const curG = await guest.client.eval(`window.HeartsApp.getState()`);
+      if (curG.turn === curG.mySeat && curG.legal.length > 0) {
+        await guest.client.eval(`(() => { const st = window.HeartsApp.getState(); const btn = document.querySelector('#playerHand .card-btn[data-card="' + st.legal[0] + '"]'); btn.click(); document.getElementById('actionBtn').click(); })()`);
+      }
+    }
+    await wait(380);
+  }
+  await wait(800);
+  const hsT1 = await host.client.eval(`window.HeartsApp.getState()`);
+  const gsT1 = await guest.client.eval(`window.HeartsApp.getState()`);
+  const ssT1 = await spec.client.eval(`window.HeartsApp.getState()`);
+  assert.ok(hsT1.trickNumber >= 1, 'Host must complete trick 1');
+  assert.equal(gsT1.trickNumber, hsT1.trickNumber, 'Guest trickNumber must match Host');
+  assert.equal(ssT1.trickNumber, hsT1.trickNumber, 'Spectator trickNumber must match Host');
+  assert.equal(gsT1.playedCount, hsT1.playedCount, 'Guest playedCount must match Host');
+  assert.equal(ssT1.playedCount, hsT1.playedCount, 'Spectator playedCount must match Host');
+
+  // Host starts next round (two-tap confirm since moves were played) -> Guest & Spectator sync Round 2!
+  await host.client.eval(`document.getElementById('newRoundBtn').click(); document.getElementById('newRoundBtn').click();`);
+  await wait(700);
+  const hsR2 = await host.client.eval(`window.HeartsApp.getState()`);
+  const gsR2 = await guest.client.eval(`window.HeartsApp.getState()`);
+  const ssR2 = await spec.client.eval(`window.HeartsApp.getState()`);
+  assert.equal(hsR2.roundNum, 2, 'Host must advance to round 2');
+  assert.equal(gsR2.roundNum, 2, 'Guest must sync round 2');
+  assert.equal(ssR2.roundNum, 2, 'Spectator must sync round 2');
+  assert.equal(gsR2.handCount, 13, 'Guest must receive 13 new cards in round 2');
 
   // ---- 4. Standalone offline.html (file://) smoke ----
   const off = await openTab('file:///' + join(rootDir, 'offline.html').replaceAll('\\', '/'));
@@ -254,8 +328,8 @@ try {
   assert.equal(await off.client.eval(`document.querySelectorAll('#playerHand svg.pcard-svg').length`), 13);
 
   assert.equal(errors.length, 0, 'Browser errors:\n' + errors.join('\n'));
-  console.log(`PASS e2e-edge: desktop(1280x800)=0px, mobile(390x844)=${mOverflow0}px, 4-tabs-keep-sel=OK, gongzhu-expose=OK, qr-svg=${qrCheck.w}x${qrCheck.h}, io=OK, p2p-sra=OK, offline-file=OK, errors=0`);
-  desk.client.close(); mob.client.close(); host.client.close(); guest.client.close(); off.client.close();
+  console.log(`PASS e2e-edge: desktop(1280x800)=0px, mobile(390x844)=${mOverflow0}px, 4-tabs-keep-sel=OK, gongzhu-expose=OK, qr-svg=${qrCheck.w}x${qrCheck.h}, io=OK, p2p-sra-pass-play-spec-r2=OK, offline-file=OK, errors=0`);
+  desk.client.close(); mob.client.close(); host.client.close(); guest.client.close(); spec.client.close(); off.client.close();
 } catch (err) {
   console.error('FAIL e2e-edge:', err);
   process.exitCode = 1;

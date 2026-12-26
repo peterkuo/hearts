@@ -58,7 +58,8 @@
         <div class="table-felt">
           <!-- Compact Table Status Strip -->
           <div class="table-meta-bar">
-            <span id="ruleTag" class="rule-tag">Classic Hearts</span>
+            <button id="ruleTag" type="button" class="rule-tag rule-tag-btn" aria-haspopup="dialog">Classic Hearts</button>
+            <button id="quickVariantBtn" type="button" class="rule-tag rule-quick-btn" data-text="switchToGongzhu">⇄ Gong Zhu</button>
             <span id="heartsStatusTag" class="hearts-status-tag" hidden></span>
             <span id="cryptoBadge" class="crypto-badge" hidden></span>
             <span id="hostAiBadge" class="host-ai-badge" hidden></span>
@@ -153,6 +154,7 @@
               <div id="resultScores" class="result-scores"></div>
               <div id="showdownDetails" class="showdown-hands"></div>
               <div class="result-actions">
+                <button id="resultNewMatchBtn" type="button" class="act-btn primary" hidden data-text="newMatch">New Match</button>
                 <button id="resultNextBtn" type="button" class="act-btn primary" data-text="nextRound">Next Round</button>
                 <button id="resultReplayBtn" type="button" class="act-btn" data-text="reviewReplay">Review</button>
                 <button id="resultShareBtn" type="button" class="act-btn" data-text="share">Share</button>
@@ -288,8 +290,8 @@
           <button type="button" class="seg-btn" data-mode="local" data-text="modeLocal">Pass &amp; Play</button>
           <button type="button" class="seg-btn" data-mode="p2p" data-text="modeP2P">Online P2P</button>
         </div>
-        <div id="seatConfigBox" class="seat-config-box"></div>
-        <div class="field-row">
+        <div id="seatConfigBox" class="seat-config-box" hidden></div>
+        <div id="assistPolicyRow" class="field-row" hidden>
           <label for="assistPolicySelect" data-text="assistPolicy">Computer assist</label>
           <select id="assistPolicySelect" class="ctrl-select">
             <option value="off" data-text="assistOff">Off</option>
@@ -327,57 +329,48 @@
           <button type="button" class="seg-btn" data-preset="gongzhu" data-text="presetGongzhu">Taiwan Gong Zhu</button>
           <button type="button" class="seg-btn" data-preset="omnibus" data-text="presetOmnibus">Omnibus (♦J -10)</button>
         </div>
-        <div class="rules-grid">
-          <label class="field-check"><span data-text="rulePassMode">Pass rotation</span>
-            <select id="rPassMode" class="ctrl-select">
-              <option value="rotate" data-text="passRotate">L → R → Across → None</option>
-              <option value="left" data-text="passLeft">Always Left</option>
-              <option value="right" data-text="passRight">Always Right</option>
-              <option value="across" data-text="passAcross">Always Across</option>
-              <option value="none" data-text="passNone">No Passing</option>
-            </select>
-          </label>
-          <label class="field-check"><span data-text="ruleFirstLead">First lead</span>
-            <select id="rFirstLead" class="ctrl-select">
-              <option value="club2" data-text="leadClub2">♣2 leads trick 1</option>
-              <option value="winner" data-text="leadWinner">Prev winner</option>
-            </select>
-          </label>
-          <label class="field-check"><span data-text="ruleShoot">Shoot the Moon</span>
-            <select id="rShootRule" class="ctrl-select">
-              <option value="classicAdd26" data-text="shootAdd26">Others +26</option>
-              <option value="classicSub26" data-text="shootSub26">Self -26</option>
-              <option value="none" data-text="shootNone">Off</option>
-            </select>
-          </label>
-          <label class="field-check"><span data-text="ruleJack">Omnibus Jack (♦J)</span>
-            <select id="rJackRule" class="ctrl-select">
-              <option value="none" data-text="jackNone">Off</option>
-              <option value="omnibus" data-text="jackOmnibus">♦J = -10 pts</option>
-            </select>
-          </label>
-          <label class="switch-row"><input id="rFirstNoPts" type="checkbox" checked><span data-text="ruleFirstNoPts">No points on trick 1</span></label>
-          <label class="switch-row"><input id="rBreakHearts" type="checkbox" checked><span data-text="ruleBreakHearts">Must break Hearts first</span></label>
-          <label class="switch-row"><input id="rQueenBreaks" type="checkbox"><span data-text="ruleQueenBreaks">♠Q breaks Hearts</span></label>
-          <label class="switch-row"><input id="rPigGoat" type="checkbox"><span data-text="rulePigGoat">Gong Zhu scoring (Pig/Goat/Hearts)</span></label>
-          <label class="switch-row"><input id="rTransformer" type="checkbox"><span data-text="ruleTransformer">♣10 Transformer (×2)</span></label>
-          <label class="switch-row"><input id="rExpose" type="checkbox"><span data-text="ruleExpose">Opening Expose (×2)</span></label>
-        </div>
-      </div>
-
-      <div class="form-section">
-        <h3 data-text="appearance">Appearance</h3>
-        <div class="rules-grid">
-          <label class="field-check"><span data-text="feltTheme">Table felt</span>
-            <select id="feltSelect" class="ctrl-select">
-              <option value="pine" data-text="feltPine">Pine Green</option>
-              <option value="linen" data-text="feltLinen">Warm Linen</option>
-              <option value="navy" data-text="feltNavy">Deep Navy</option>
-              <option value="dark" data-text="feltDark">Low-Glare Dark</option>
-            </select>
-          </label>
-          <label class="switch-row"><input id="fourColorToggle" type="checkbox"><span data-text="fourColor">4-Color suits (colorblind-friendly)</span></label>
-        </div>
+        <details id="customRulesDetails" class="custom-rules-details">
+          <summary data-text="customRules">Custom Rules</summary>
+          <div class="rules-grid">
+            <label class="field-check"><span data-text="ruleTargetScore">Target score</span>
+              <select id="rTargetScore" class="ctrl-select"></select>
+            </label>
+            <label class="field-check"><span data-text="rulePassMode">Pass rotation</span>
+              <select id="rPassMode" class="ctrl-select">
+                <option value="rotate" data-text="passRotate">L → R → Across → None</option>
+                <option value="left" data-text="passLeft">Always Left</option>
+                <option value="right" data-text="passRight">Always Right</option>
+                <option value="across" data-text="passAcross">Always Across</option>
+                <option value="none" data-text="passNone">No Passing</option>
+              </select>
+            </label>
+            <label class="field-check"><span data-text="ruleFirstLead">First lead</span>
+              <select id="rFirstLead" class="ctrl-select">
+                <option value="club2" data-text="leadClub2">♣2 leads trick 1</option>
+                <option value="winner" data-text="leadWinner">Prev winner</option>
+              </select>
+            </label>
+            <label class="field-check"><span data-text="ruleShoot">Shoot the Moon</span>
+              <select id="rShootRule" class="ctrl-select">
+                <option value="classicAdd26" data-text="shootAdd26">Others +26</option>
+                <option value="classicSub26" data-text="shootSub26">Self -26</option>
+                <option value="none" data-text="shootNone">Off</option>
+              </select>
+            </label>
+            <label class="field-check"><span data-text="ruleJack">Omnibus Jack (♦J)</span>
+              <select id="rJackRule" class="ctrl-select">
+                <option value="none" data-text="jackNone">Off</option>
+                <option value="omnibus" data-text="jackOmnibus">♦J = -10 pts</option>
+              </select>
+            </label>
+            <label class="switch-row"><input id="rFirstNoPts" type="checkbox" checked><span data-text="ruleFirstNoPts">No points on trick 1</span></label>
+            <label class="switch-row"><input id="rBreakHearts" type="checkbox" checked><span data-text="ruleBreakHearts">Must break Hearts first</span></label>
+            <label class="switch-row"><input id="rQueenBreaks" type="checkbox"><span data-text="ruleQueenBreaks">♠Q breaks Hearts</span></label>
+            <label class="switch-row"><input id="rPigGoat" type="checkbox"><span data-text="rulePigGoat">Gong Zhu scoring (Pig/Goat/Hearts)</span></label>
+            <label class="switch-row"><input id="rTransformer" type="checkbox"><span data-text="ruleTransformer">♣10 Transformer (×2)</span></label>
+            <label class="switch-row"><input id="rExpose" type="checkbox"><span data-text="ruleExpose">Opening Expose (×2)</span></label>
+          </div>
+        </details>
       </div>
     </div>
     <div class="modal-actions">

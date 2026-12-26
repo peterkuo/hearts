@@ -11,7 +11,7 @@
 ## 檔案分工、資料保存、版本與快取機制
 - 共用四件套：`poker-cards.js`、`mental-poker.js`、`p2p-net.js`（前綴 `taione-hrt-`，排除於 `offline.html`）、`qr.js`。
 - 核心與 AI：`hearts-core.js`、`hearts-ai.js`、`app.js`、`locales.js`（18 語系）。
-- 網站與離線：`index.html`、`style.css`、`version.js`（`v001`）、`sw.js`、`site.js`、`download.js`、`versions.js`、`offline.html`、`manifest.webmanifest`、`history/index.json`（`[]`）。
+- 網站與離線：`index.html`、`style.css`、`version.js`（`v002`）、`sw.js`、`site.js`、`download.js`、`versions.js`、`offline.html`、`manifest.webmanifest`、`history/index.json`（`[]`）。
 - 瀏覽器本地保存鍵：`hearts:v1:state`（偏好＋單／多人分離累計戰績）、`hearts:v1:lang`（手動語系偏好），全數包覆安全 `try/catch`。
 
 ## 單檔離線版產生與驗收、授權和素材來源
@@ -59,7 +59,12 @@ node tools/catalog.mjs --refresh
 - `site.js` 已配置 GoatCounter 正式站條件（`https://taione.goatcounter.com/count?p=/hearts/&t=hearts`），本機／離線不送請求；待上線後實測。
 
 ## 已測項目與結果、實機待測項目
-- 詳見 [AUDIT_REPORT.md](../AUDIT_REPORT.md)：6 道品質驗收與 `verify.mjs` 16/16 **全數 PASS**（含 12/12 突變體擊殺、2,000 局差分、L1–L6 嚴格單調校準、無頭 Edge 雙視窗 E2E 0 error）。
+- **v002 定向修繕（2026-12-26，依 `docs/REVIEW.md` Top 3 與關鍵 Bug）**：
+  1. **P2P 客端同步／觀戰者／下一局斷鏈與傳牌隱私修復**：`hearts-core.js` 新增 `hiddenSeats` 隱藏對手手牌模式（客端／觀戰者以張數與公開出牌規則同步，不再因假手牌 `0` 觸發 `Illegal play` 卡死）；`p2p-net.js` 支援 `excludePeer` 避免房主重複回傳發牌者並對觀戰者嚴格過濾 `pass_received`/`seat_assign`；`app.js` 實作 `pass_received` 點對點私密傳牌揭露（不向非受牌方明文廣播）、`spectator_sync` 完整牌桌重建與即時推送、以及 P2P 房主下一局重跑 SRA 並同步全房。
+  2. **介面減法與台灣拱豬顯性化**：`expose` 階段未選牌時隱藏 `#skipExposeBtn` 消除雙胞胎「不亮牌」按鈕；`#modeDialog` 在 `solo` 隱藏無效的 `#seatConfigBox` 與 `#assistPolicyRow`、移除重複外觀設定（統一留在 `?`）、將細部規則收進 `<details>` 並補回目標分數 `#rTargetScore` 選單；牌桌頂欄 `#ruleTag` 升級可點擊按鈕並新增 `#quickVariantBtn` 一鍵切換傷心小棧／台灣拱豬。
+  3. **防誤觸確認與賽季閉環**：`#resetScoreBtn` 與進行中 `#newRoundBtn` 改為 3 秒二段確認；結算 `matchOver` 時主按鈕切為「開新賽事（歸零再開）」並將繼續累計退居次要鈕；局末分享加入戰報摘要文案；補齊 18 語系 11 個新鍵值並重建 `v002` `offline.html`。
+  4. **自動化驗證全過**：`verify.mjs` 16/16 PASS、`test-crypto-p2p.mjs` PASS、`test-properties.mjs` PASS、`test-e2e-edge.mjs` PASS（含三視窗 Host+Guest+Spectator 完整 SRA 發牌→傳牌→出完第 1 墩→第 2 局同步、0px overflow、0 console/runtime errors）、`stability-lint` 0 error / 0 warn、`stability-smoke` 5/5 gates PASS。
+- 詳見 [AUDIT_REPORT.md](../AUDIT_REPORT.md)：首版 6 道品質驗收與 v002 升級驗收皆 PASS。
 - 待實機項目：冷卻後補建倉推送、Pages 部署與線上驗收、`webApps` 目錄同步、iPhone／Android 實機安裝與跨網路 WebRTC 對戰測試。
 
 ## 已知限制與下一步

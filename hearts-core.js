@@ -517,7 +517,8 @@
         hasClub10: st.roundScore.hasClub10.slice()
       }) : null,
       cryptoVerified: Boolean(st.cryptoVerified),
-      lastWinnerSeat: st.lastWinnerSeat == null ? 0 : st.lastWinnerSeat
+      lastWinnerSeat: st.lastWinnerSeat == null ? 0 : st.lastWinnerSeat,
+      hiddenSeats: Array.isArray(st.hiddenSeats) ? st.hiddenSeats.slice() : [false, false, false, false]
     };
   }
 
@@ -563,7 +564,8 @@
       moveLog: [],
       roundScore: null,
       cryptoVerified: Boolean(o.cryptoVerified),
-      lastWinnerSeat
+      lastWinnerSeat,
+      hiddenSeats: Array.isArray(o.hiddenSeats) ? o.hiddenSeats.slice() : [false, false, false, false]
     };
   }
 
@@ -573,9 +575,10 @@
     const next = cloneState(state);
     const clean = [];
     const seen = new Set();
+    const isHidden = Boolean(next.hiddenSeats && next.hiddenSeats[seat]);
     for (const c of (cardsToExpose || [])) {
       if (!EXPOSABLE_CARDS.includes(c)) continue;
-      if (!next.hands[seat].includes(c)) return { ok: false, error: 'Exposed card not in hand' };
+      if (!isHidden && !next.hands[seat].includes(c)) return { ok: false, error: 'Exposed card not in hand' };
       if (!seen.has(c)) {
         seen.add(c);
         clean.push(c);
@@ -648,11 +651,21 @@
   function playCard(state, seat, cardId) {
     if (state.phase !== 'playing') return { ok: false, error: 'Round not active' };
     if (seat !== state.turn) return { ok: false, error: 'Not your turn' };
-    const legal = getLegalPlays(state, seat);
-    if (!legal.includes(cardId)) return { ok: false, error: 'Illegal play' };
+    const isHidden = Boolean(state.hiddenSeats && state.hiddenSeats[seat]);
+    if (isHidden) {
+      if (!Number.isInteger(cardId) || cardId < 0 || cardId >= 52) return { ok: false, error: 'Illegal play' };
+      if (state.hands[seat].length === 0) return { ok: false, error: 'Illegal play' };
+      if (state.playedBySeat.some(a => a.includes(cardId)) || state.currentTrick.some(p => p.card === cardId)) {
+        return { ok: false, error: 'Illegal play' };
+      }
+    } else {
+      const legal = getLegalPlays(state, seat);
+      if (!legal.includes(cardId)) return { ok: false, error: 'Illegal play' };
+    }
 
     const next = cloneState(state);
-    next.hands[seat] = next.hands[seat].filter(c => c !== cardId);
+    if (isHidden) next.hands[seat].pop();
+    else next.hands[seat] = next.hands[seat].filter(c => c !== cardId);
     next.playedBySeat[seat].push(cardId);
 
     // Track publicly exposed void suits!
@@ -704,7 +717,8 @@
   function createVisibleState(state, seat) {
     const s = seat == null ? state.turn : seat;
     const seen = new Set();
-    const myHand = (state.hands[s] || []).slice();
+    const isHidden = Boolean(state.hiddenSeats && state.hiddenSeats[s]);
+    const myHand = isHidden ? [] : (state.hands[s] || []).slice();
     for (const c of myHand) seen.add(c);
     for (const p of state.currentTrick) seen.add(p.card);
     for (let i = 0; i < 4; i++) {

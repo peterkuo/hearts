@@ -266,7 +266,18 @@ const messages = {
     "pz9Hint": "Evaluate whether taking ♣10 helps your Goat or doubles risk.",
     "pz10Title": "10. Exact Endgame",
     "pz10Desc": "3 tricks left — calculate the safest order.",
-    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit."
+    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit.",
+    "customRules": "Custom Rules",
+    "ruleTargetScore": "Target score",
+    "newMatch": "New Match",
+    "continueMatch": "Continue",
+    "confirmReset": "Confirm?",
+    "confirmNew": "Confirm?",
+    "tapAgainReset": "Tap Reset again to clear scores.",
+    "tapAgainNew": "Tap New again to start a new round.",
+    "hostOnlyAction": "Only the room host can start a new round.",
+    "switchToGongzhu": "⇄ Gong Zhu",
+    "switchToClassic": "⇄ Classic"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -533,7 +544,18 @@ const messages = {
     "pz9Hint": "權衡手牌羊/紅心配置，善用變壓器翻倍。",
     "pz10Title": "10. 三墩殘局精算",
     "pz10Desc": "最後 3 墩，算出最低失分路線。",
-    "pz10Hint": "開啟 ◎ 評估查看精確搜尋的最佳順序。"
+    "pz10Hint": "開啟 ◎ 評估查看精確搜尋的最佳順序。",
+    "customRules": "自訂細部規則",
+    "ruleTargetScore": "目標分數",
+    "newMatch": "開新賽事",
+    "continueMatch": "繼續累計",
+    "confirmReset": "確定重設？",
+    "confirmNew": "確定新局？",
+    "tapAgainReset": "再點一次「重設」以清空戰績。",
+    "tapAgainNew": "再點一次「新局」以重開本局。",
+    "hostOnlyAction": "僅房主可開啟下一局。",
+    "switchToGongzhu": "⇄ 台灣拱豬",
+    "switchToClassic": "⇄ 傷心小棧"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -800,7 +822,18 @@ const messages = {
     "pz9Hint": "根据羊与红心决定。",
     "pz10Title": "10. 三墩残局精算",
     "pz10Desc": "算出最低失分顺序。",
-    "pz10Hint": "打开 ◎ 评估查看最优解。"
+    "pz10Hint": "打开 ◎ 评估查看最优解。",
+    "customRules": "自定义细部规则",
+    "ruleTargetScore": "目标分数",
+    "newMatch": "开新赛事",
+    "continueMatch": "继续累计",
+    "confirmReset": "确定重置？",
+    "confirmNew": "确定新局？",
+    "tapAgainReset": "再点一次「重置」以清空战绩。",
+    "tapAgainNew": "再点一次「新局」以重开本局。",
+    "hostOnlyAction": "仅房主可开启下一局。",
+    "switchToGongzhu": "⇄ 台湾拱猪",
+    "switchToClassic": "⇄ 红心大战"
   },
   "ja": {
     "name": "日本語",
@@ -1067,7 +1100,18 @@ const messages = {
     "pz9Hint": "Evaluate whether taking ♣10 helps your Goat or doubles risk.",
     "pz10Title": "10. Exact Endgame",
     "pz10Desc": "3 tricks left — calculate the safest order.",
-    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit."
+    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit.",
+    "customRules": "詳細ルール設定",
+    "ruleTargetScore": "目標スコア",
+    "newMatch": "新しい対戦",
+    "continueMatch": "続ける",
+    "confirmReset": "確認？",
+    "confirmNew": "確認？",
+    "tapAgainReset": "もう一度押すとスコアをリセットします。",
+    "tapAgainNew": "もう一度押すと新しい局を始めます。",
+    "hostOnlyAction": "ホストのみ次の局を開始できます。",
+    "switchToGongzhu": "⇄ 台湾拱猪",
+    "switchToClassic": "⇄ ハーツ"
   },
   "ko": {
     "name": "한국어",
@@ -1334,7 +1378,18 @@ const messages = {
     "pz9Hint": "Evaluate whether taking ♣10 helps your Goat or doubles risk.",
     "pz10Title": "10. Exact Endgame",
     "pz10Desc": "3 tricks left — calculate the safest order.",
-    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit."
+    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit.",
+    "customRules": "세부 규칙 설정",
+    "ruleTargetScore": "목표 점수",
+    "newMatch": "새 매치",
+    "continueMatch": "계속하기",
+    "confirmReset": "확인?",
+    "confirmNew": "확인?",
+    "tapAgainReset": "초기화하려면 한 번 더 누르세요.",
+    "tapAgainNew": "새 라운드를 시작하려면 한 번 더 누르세요.",
+    "hostOnlyAction": "방장만 다음 라운드를 시작할 수 있습니다.",
+    "switchToGongzhu": "⇄ 대만 공주",
+    "switchToClassic": "⇄ 하츠"
   },
   "es": {
     "name": "Español",
@@ -1601,7 +1656,18 @@ const messages = {
     "pz9Hint": "Evaluate whether taking ♣10 helps your Goat or doubles risk.",
     "pz10Title": "10. Exact Endgame",
     "pz10Desc": "3 tricks left — calculate the safest order.",
-    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit."
+    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit.",
+    "customRules": "Reglas avanzadas",
+    "ruleTargetScore": "Puntuación objetivo",
+    "newMatch": "Nueva partida",
+    "continueMatch": "Continuar",
+    "confirmReset": "¿Confirmar?",
+    "confirmNew": "¿Confirmar?",
+    "tapAgainReset": "Toca Reiniciar otra vez para borrar.",
+    "tapAgainNew": "Toca Nueva otra vez para reiniciar.",
+    "hostOnlyAction": "Solo el anfitrión puede iniciar otra ronda.",
+    "switchToGongzhu": "⇄ Gong Zhu",
+    "switchToClassic": "⇄ Clásico"
   },
   "pt": {
     "name": "Português",
@@ -1868,7 +1934,18 @@ const messages = {
     "pz9Hint": "Evaluate whether taking ♣10 helps your Goat or doubles risk.",
     "pz10Title": "10. Exact Endgame",
     "pz10Desc": "3 tricks left — calculate the safest order.",
-    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit."
+    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit.",
+    "customRules": "Regras avançadas",
+    "ruleTargetScore": "Pontuação alvo",
+    "newMatch": "Nova partida",
+    "continueMatch": "Continuar",
+    "confirmReset": "Confirmar?",
+    "confirmNew": "Confirmar?",
+    "tapAgainReset": "Toque em Zerar novamente para limpar.",
+    "tapAgainNew": "Toque em Nova novamente para reiniciar.",
+    "hostOnlyAction": "Apenas o anfitrião pode iniciar nova rodada.",
+    "switchToGongzhu": "⇄ Gong Zhu",
+    "switchToClassic": "⇄ Clássico"
   },
   "fr": {
     "name": "Français",
@@ -2135,7 +2212,18 @@ const messages = {
     "pz9Hint": "Evaluate whether taking ♣10 helps your Goat or doubles risk.",
     "pz10Title": "10. Exact Endgame",
     "pz10Desc": "3 tricks left — calculate the safest order.",
-    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit."
+    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit.",
+    "customRules": "Règles avancées",
+    "ruleTargetScore": "Score cible",
+    "newMatch": "Nouveau match",
+    "continueMatch": "Continuer",
+    "confirmReset": "Confirmer ?",
+    "confirmNew": "Confirmer ?",
+    "tapAgainReset": "Appuyez encore pour réinitialiser.",
+    "tapAgainNew": "Appuyez encore pour une nouvelle manche.",
+    "hostOnlyAction": "Seul l’hôte peut lancer la manche suivante.",
+    "switchToGongzhu": "⇄ Gong Zhu",
+    "switchToClassic": "⇄ Classique"
   },
   "de": {
     "name": "Deutsch",
@@ -2402,7 +2490,18 @@ const messages = {
     "pz9Hint": "Evaluate whether taking ♣10 helps your Goat or doubles risk.",
     "pz10Title": "10. Exact Endgame",
     "pz10Desc": "3 tricks left — calculate the safest order.",
-    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit."
+    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit.",
+    "customRules": "Erweiterte Regeln",
+    "ruleTargetScore": "Zielpunktzahl",
+    "newMatch": "Neues Match",
+    "continueMatch": "Weiter",
+    "confirmReset": "Bestätigen?",
+    "confirmNew": "Bestätigen?",
+    "tapAgainReset": "Erneut tippen zum Zurücksetzen.",
+    "tapAgainNew": "Erneut tippen für eine neue Runde.",
+    "hostOnlyAction": "Nur der Host kann eine neue Runde starten.",
+    "switchToGongzhu": "⇄ Gong Zhu",
+    "switchToClassic": "⇄ Klassisch"
   },
   "it": {
     "name": "Italiano",
@@ -2669,7 +2768,18 @@ const messages = {
     "pz9Hint": "Evaluate whether taking ♣10 helps your Goat or doubles risk.",
     "pz10Title": "10. Exact Endgame",
     "pz10Desc": "3 tricks left — calculate the safest order.",
-    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit."
+    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit.",
+    "customRules": "Regole avanzate",
+    "ruleTargetScore": "Punteggio obiettivo",
+    "newMatch": "Nuova partita",
+    "continueMatch": "Continua",
+    "confirmReset": "Confermi?",
+    "confirmNew": "Confermi?",
+    "tapAgainReset": "Tocca di nuovo Azzera per confermare.",
+    "tapAgainNew": "Tocca di nuovo Nuova per riavviare.",
+    "hostOnlyAction": "Solo l’host può avviare il prossimo turno.",
+    "switchToGongzhu": "⇄ Gong Zhu",
+    "switchToClassic": "⇄ Classico"
   },
   "ru": {
     "name": "Русский",
@@ -2936,7 +3046,18 @@ const messages = {
     "pz9Hint": "Evaluate whether taking ♣10 helps your Goat or doubles risk.",
     "pz10Title": "10. Exact Endgame",
     "pz10Desc": "3 tricks left — calculate the safest order.",
-    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit."
+    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit.",
+    "customRules": "Расширенные правила",
+    "ruleTargetScore": "Целевой счёт",
+    "newMatch": "Новый матч",
+    "continueMatch": "Продолжить",
+    "confirmReset": "Точно?",
+    "confirmNew": "Точно?",
+    "tapAgainReset": "Нажмите Сброс ещё раз для очистки.",
+    "tapAgainNew": "Нажмите Новая ещё раз для новой раздачи.",
+    "hostOnlyAction": "Только хост может начать новый раунд.",
+    "switchToGongzhu": "⇄ Гунчжу",
+    "switchToClassic": "⇄ Червы"
   },
   "tr": {
     "name": "Türkçe",
@@ -3203,7 +3324,18 @@ const messages = {
     "pz9Hint": "Evaluate whether taking ♣10 helps your Goat or doubles risk.",
     "pz10Title": "10. Exact Endgame",
     "pz10Desc": "3 tricks left — calculate the safest order.",
-    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit."
+    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit.",
+    "customRules": "Gelişmiş Kurallar",
+    "ruleTargetScore": "Hedef puan",
+    "newMatch": "Yeni Maç",
+    "continueMatch": "Devam Et",
+    "confirmReset": "Onayla?",
+    "confirmNew": "Onayla?",
+    "tapAgainReset": "Sıfırlamak için tekrar dokunun.",
+    "tapAgainNew": "Yeni el için tekrar dokunun.",
+    "hostOnlyAction": "Yeni eli yalnızca oda sahibi başlatabilir.",
+    "switchToGongzhu": "⇄ Gong Zhu",
+    "switchToClassic": "⇄ Klasik"
   },
   "ar": {
     "name": "العربية",
@@ -3470,7 +3602,18 @@ const messages = {
     "pz9Hint": "Evaluate whether taking ♣10 helps your Goat or doubles risk.",
     "pz10Title": "10. Exact Endgame",
     "pz10Desc": "3 tricks left — calculate the safest order.",
-    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit."
+    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit.",
+    "customRules": "قواعد متقدمة",
+    "ruleTargetScore": "النقاط المستهدفة",
+    "newMatch": "مباراة جديدة",
+    "continueMatch": "متابعة",
+    "confirmReset": "تأكيد؟",
+    "confirmNew": "تأكيد؟",
+    "tapAgainReset": "اضغط إعادة الضبط مرة أخرى للمسح.",
+    "tapAgainNew": "اضغط جديد مرة أخرى لبدء جولة جديدة.",
+    "hostOnlyAction": "يمكن للمضيف فقط بدء جولة جديدة.",
+    "switchToGongzhu": "⇄ غونغ تشو",
+    "switchToClassic": "⇄ كلاسيكي"
   },
   "hi": {
     "name": "हिन्दी",
@@ -3737,7 +3880,18 @@ const messages = {
     "pz9Hint": "Evaluate whether taking ♣10 helps your Goat or doubles risk.",
     "pz10Title": "10. Exact Endgame",
     "pz10Desc": "3 tricks left — calculate the safest order.",
-    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit."
+    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit.",
+    "customRules": "विस्तृत नियम",
+    "ruleTargetScore": "लक्ष्य स्कोर",
+    "newMatch": "नया मैच",
+    "continueMatch": "जारी रखें",
+    "confirmReset": "पुष्टि?",
+    "confirmNew": "पुष्टि?",
+    "tapAgainReset": "स्कोर रीसेट करने के लिए फिर दबाएँ।",
+    "tapAgainNew": "नया राउंड शुरू करने के लिए फिर दबाएँ।",
+    "hostOnlyAction": "केवल होस्ट नया राउंड शुरू कर सकता है।",
+    "switchToGongzhu": "⇄ गोंग झू",
+    "switchToClassic": "⇄ क्लासिक"
   },
   "bn": {
     "name": "বাংলা",
@@ -4004,7 +4158,18 @@ const messages = {
     "pz9Hint": "Evaluate whether taking ♣10 helps your Goat or doubles risk.",
     "pz10Title": "10. Exact Endgame",
     "pz10Desc": "3 tricks left — calculate the safest order.",
-    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit."
+    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit.",
+    "customRules": "বিস্তারিত নিয়ম",
+    "ruleTargetScore": "লক্ষ্য স্কোর",
+    "newMatch": "নতুন ম্যাচ",
+    "continueMatch": "চালিয়ে যান",
+    "confirmReset": "নিশ্চিত?",
+    "confirmNew": "নিশ্চিত?",
+    "tapAgainReset": "স্কোর মুছতে আবার রিসেট চাপুন।",
+    "tapAgainNew": "নতুন রাউন্ড শুরু করতে আবার চাপুন।",
+    "hostOnlyAction": "শুধুমাত্র হোস্ট নতুন রাউন্ড শুরু করতে পারেন।",
+    "switchToGongzhu": "⇄ গং ঝু",
+    "switchToClassic": "⇄ ক্লাসিক"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -4271,7 +4436,18 @@ const messages = {
     "pz9Hint": "Evaluate whether taking ♣10 helps your Goat or doubles risk.",
     "pz10Title": "10. Exact Endgame",
     "pz10Desc": "3 tricks left — calculate the safest order.",
-    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit."
+    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit.",
+    "customRules": "Aturan Lanjutan",
+    "ruleTargetScore": "Skor target",
+    "newMatch": "Laga Baru",
+    "continueMatch": "Lanjutkan",
+    "confirmReset": "Yakin?",
+    "confirmNew": "Yakin?",
+    "tapAgainReset": "Ketuk Reset lagi untuk menghapus skor.",
+    "tapAgainNew": "Ketuk Baru lagi untuk ronde baru.",
+    "hostOnlyAction": "Hanya host yang dapat memulai ronde baru.",
+    "switchToGongzhu": "⇄ Gong Zhu",
+    "switchToClassic": "⇄ Klasik"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -4538,7 +4714,18 @@ const messages = {
     "pz9Hint": "Evaluate whether taking ♣10 helps your Goat or doubles risk.",
     "pz10Title": "10. Exact Endgame",
     "pz10Desc": "3 tricks left — calculate the safest order.",
-    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit."
+    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit.",
+    "customRules": "Luật tùy chỉnh",
+    "ruleTargetScore": "Điểm mục tiêu",
+    "newMatch": "Trận mới",
+    "continueMatch": "Tiếp tục",
+    "confirmReset": "Xác nhận?",
+    "confirmNew": "Xác nhận?",
+    "tapAgainReset": "Nhấn Đặt lại lần nữa để xóa điểm.",
+    "tapAgainNew": "Nhấn Ván mới lần nữa để chơi lại.",
+    "hostOnlyAction": "Chỉ chủ phòng mới có thể bắt đầu ván mới.",
+    "switchToGongzhu": "⇄ Củng Trư",
+    "switchToClassic": "⇄ Cổ điển"
   },
   "th": {
     "name": "ไทย",
@@ -4805,10 +4992,20 @@ const messages = {
     "pz9Hint": "Evaluate whether taking ♣10 helps your Goat or doubles risk.",
     "pz10Title": "10. Exact Endgame",
     "pz10Desc": "3 tricks left — calculate the safest order.",
-    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit."
+    "pz10Hint": "Check ◎ Eval for exact remaining card order and zero-point exit.",
+    "customRules": "กติกาขั้นสูง",
+    "ruleTargetScore": "คะแนนเป้าหมาย",
+    "newMatch": "แมตช์ใหม่",
+    "continueMatch": "เล่นต่อ",
+    "confirmReset": "ยืนยัน?",
+    "confirmNew": "ยืนยัน?",
+    "tapAgainReset": "แตะรีเซ็ตอีกครั้งเพื่อล้างคะแนน",
+    "tapAgainNew": "แตะรอบใหม่อีกครั้งเพื่อเริ่มใหม่",
+    "hostOnlyAction": "เฉพาะเจ้าของห้องที่เริ่มรอบใหม่ได้",
+    "switchToGongzhu": "⇄ ก่งจู",
+    "switchToClassic": "⇄ คลาสสิก"
   }
 };
-
 function detectLanguage(preferred, fallback) {
   const first = (Array.isArray(preferred) && preferred.length ? preferred[0] : fallback) || '';
   const tag = String(first).trim();
