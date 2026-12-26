@@ -64,8 +64,13 @@ node tools/catalog.mjs --refresh
   2. **介面減法與台灣拱豬顯性化**：`expose` 階段未選牌時隱藏 `#skipExposeBtn` 消除雙胞胎「不亮牌」按鈕；`#modeDialog` 在 `solo` 隱藏無效的 `#seatConfigBox` 與 `#assistPolicyRow`、移除重複外觀設定（統一留在 `?`）、將細部規則收進 `<details>` 並補回目標分數 `#rTargetScore` 選單；牌桌頂欄 `#ruleTag` 升級可點擊按鈕並新增 `#quickVariantBtn` 一鍵切換傷心小棧／台灣拱豬。
   3. **防誤觸確認與賽季閉環**：`#resetScoreBtn` 與進行中 `#newRoundBtn` 改為 3 秒二段確認；結算 `matchOver` 時主按鈕切為「開新賽事（歸零再開）」並將繼續累計退居次要鈕；局末分享加入戰報摘要文案；補齊 18 語系 11 個新鍵值並重建 `v002` `offline.html`。
   4. **自動化驗證全過**：`verify.mjs` 16/16 PASS、`test-crypto-p2p.mjs` PASS、`test-properties.mjs` PASS、`test-e2e-edge.mjs` PASS（含三視窗 Host+Guest+Spectator 完整 SRA 發牌→傳牌→出完第 1 墩→第 2 局同步、0px overflow、0 console/runtime errors）、`stability-lint` 0 error / 0 warn、`stability-smoke` 5/5 gates PASS。
+- **七點式穩定性 QA 審查＋1,000 局無頭壓測（2026-12-26）**：
+  - 最小局部 Diff 修復 `hearts-core.js`（整數／非 `NaN` 座位驗證、`submitExpose` 防重複提交、`cardsToExpose` 型別驗證、`lastWinnerSeat` 範圍鉗制、`loadPuzzleState` 補 `hiddenSeats` 序列化對稱、`applyAction` 終局前冪等 `reqId`／單調 `seq`／`controllerEpoch` 與 `sanitizeStateForPlayer`）、`hearts-ai.js`（`exactSearchValue` 空合法牌防呆）、`p2p-net.js`（`filterForSpectator` 不依賴全域載入順序的機密黑名單與 `undo_req`/`undo_resp` 隔離、`ws.onopen` 已關閉防心跳洩漏）、`app.js`（`pass_commit` 防重複提交、`tryCompleteCommittedPass` 先全驗再套用、主動離席清未揭露 commit 防死鎖、斷線重連 `reconnectToken` 座位回收與逾時結算通知、P2P 訊息 `roundId` 過濾、末張 `play` 先轉發再送 `proof_bundle`、`aiEpoch` 取消過期 AI 計時器、`cleanupP2P` 集中清理與 `leaveToAiBtn` 離房重建牌局）。
+  - 新增 `tools/state-test.mjs`（介接 `webapp-kit/tools/shared-invariants.mjs`）：`PASS: [hearts] 1000 games, 0 errors`（涵蓋 10% 重複 `reqId` 冪等、10% 舊 `seq` 丟棄、5% 斷線重連 `controllerEpoch` 切換、每 5 步序列化往返與資訊隔離、52 張牌與整數計分守恆、每 100 局記憶體穩定、終局後冪等／亂序／過期 epoch、10 題殘局對稱性與觀戰封包過濾）。
+  - 驗證全過：`node tools/offline.mjs` 重建成功、`node --test tools/verify.mjs` 16/16 PASS、`stability-lint` 0 error / 0 warn、`test-differential.mjs` 2000 局 PASS、`test-properties.mjs` 150 局 PASS、`test-crypto-p2p.mjs` PASS、`test-mutation.mjs` 12/12 KILLED、`test-e2e-edge.mjs` PASS（含三視窗 P2P/觀戰、0px overflow、0 errors）。
+  - `[KNOWN_BUGS_CANDIDATE]` [跨模組過濾依賴載入順序] `filterForSpectator` 僅寫 `if (root.MentalPoker && !root.MentalPoker.sanitizeForSpectator(msg))` 會在獨立引用或載入順序變動時靜默跳過機密過濾 -> 過濾函式必內建不依賴外部全域物件的機密訊息型別黑名單（或直接 require/import），並由無頭壓測單獨匯入驗證。
 - 詳見 [AUDIT_REPORT.md](../AUDIT_REPORT.md)：首版 6 道品質驗收與 v002 升級驗收皆 PASS。
-- 待實機項目：冷卻後補建倉推送、Pages 部署與線上驗收、`webApps` 目錄同步、iPhone／Android 實機安裝與跨網路 WebRTC 對戰測試。
+- 待實機項目：線上 Pages 部署核對、`webApps` 目錄同步、iPhone／Android 實機安裝與跨網路 WebRTC 對戰測試。
 
 ## 已知限制與下一步
 - 公開清單一行介紹建議草稿（供總控窗口確認）：

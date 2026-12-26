@@ -504,6 +504,10 @@
     const legal = getLegalPlaysFromView(h, {
       rules, currentTrick, trickNumber, heartsBroken, exposedBySeat, suitPlayedOnce, seat: turn
     });
+    if (legal.length === 0) {
+      const sc = scoreTakenCards(taken, rules, exposedBySeat);
+      return seatScoreUtility(sc.deltas, visSeat, rules);
+    }
     const isMax = turn === visSeat;
     let bestVal = isMax ? -Infinity : Infinity;
     for (const c of legal) {

@@ -37,8 +37,18 @@
   function filterForSpectator(msg) {
     if (!msg || typeof msg !== 'object') return null;
     if (root.MentalPoker && !root.MentalPoker.sanitizeForSpectator(msg)) return null;
-    // Never leak unrevealed pass choices or private hand snapshots to spectators
-    if (msg.type === 'pass_reveal_private' || msg.type === 'pass_received' || msg.type === 'private_hand' || msg.type === 'seat_assign') return null;
+    // Defensive fallback independent of script load order + player-only envelopes
+    if (msg.type === 'mp_card_key' && msg.scope !== 'public') return null;
+    if (
+      msg.type === 'mp_hand_private' ||
+      msg.type === 'mp_key_handover' ||
+      msg.type === 'pass_reveal_private' ||
+      msg.type === 'pass_received' ||
+      msg.type === 'private_hand' ||
+      msg.type === 'seat_assign' ||
+      msg.type === 'undo_req' ||
+      msg.type === 'undo_resp'
+    ) return null;
     return msg;
   }
 
@@ -161,6 +171,10 @@
       }
       this.ws = ws;
       ws.onopen = () => {
+        if (this.closed) {
+          try { ws.close(); } catch { /* ignore */ }
+          return;
+        }
         this.heartbeatTimer = setInterval(() => {
           if (ws.readyState === 1) ws.send(JSON.stringify({ type: 'HEARTBEAT' }));
         }, 15000);
@@ -184,6 +198,7 @@
     }
 
     async _handleSignal(msg) {
+      if (this.closed) return;
       if (msg.type === 'OPEN') {
         this.onStatus('ready', this.roomCode);
         if (!this.isHost) this._connectToHost();
@@ -338,7 +353,7 @@
 
     close() {
       this.closed = true;
-      if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
+      if (this.heartbeatTimer) { clearInterval(this.heartbeatTimer); this.heartbeatTimer = null; }
       for (const entry of this.conns.values()) {
         try { entry.close(); } catch { /* ignore */ }
       }

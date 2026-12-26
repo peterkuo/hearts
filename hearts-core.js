@@ -518,7 +518,10 @@
       }) : null,
       cryptoVerified: Boolean(st.cryptoVerified),
       lastWinnerSeat: st.lastWinnerSeat == null ? 0 : st.lastWinnerSeat,
-      hiddenSeats: Array.isArray(st.hiddenSeats) ? st.hiddenSeats.slice() : [false, false, false, false]
+      hiddenSeats: Array.isArray(st.hiddenSeats) ? st.hiddenSeats.slice() : [false, false, false, false],
+      seq: Number.isInteger(st.seq) ? st.seq : 0,
+      controllerEpoch: Number.isInteger(st.controllerEpoch) ? st.controllerEpoch : 0,
+      processedReqIds: Array.isArray(st.processedReqIds) ? st.processedReqIds.slice() : []
     };
   }
 
@@ -533,7 +536,8 @@
     const startPhase = (rules.gongZhuExpose && !o.skipExpose)
       ? 'expose'
       : (passDirection !== 'none' ? 'passing' : 'playing');
-    const lastWinnerSeat = o.lastWinnerSeat == null ? 0 : o.lastWinnerSeat;
+    const rawLastWin = Number(o.lastWinnerSeat);
+    const lastWinnerSeat = (Number.isInteger(rawLastWin) && rawLastWin >= 0 && rawLastWin <= 3) ? rawLastWin : 0;
     const leader = rules.firstLead === 'club2' ? findClub2Owner(hands) : lastWinnerSeat;
 
     return {
@@ -565,13 +569,18 @@
       roundScore: null,
       cryptoVerified: Boolean(o.cryptoVerified),
       lastWinnerSeat,
-      hiddenSeats: Array.isArray(o.hiddenSeats) ? o.hiddenSeats.slice() : [false, false, false, false]
+      hiddenSeats: Array.isArray(o.hiddenSeats) ? o.hiddenSeats.slice() : [false, false, false, false],
+      seq: 0,
+      controllerEpoch: 0,
+      processedReqIds: []
     };
   }
 
   function submitExpose(state, seat, cardsToExpose) {
     if (state.phase !== 'expose') return { ok: false, error: 'Not in expose phase' };
-    if (seat < 0 || seat > 3) return { ok: false, error: 'Invalid seat' };
+    if (!Number.isInteger(seat) || seat < 0 || seat > 3) return { ok: false, error: 'Invalid seat' };
+    if (state.exposeSubmitted[seat]) return { ok: false, error: 'Already submitted expose' };
+    if (cardsToExpose != null && !Array.isArray(cardsToExpose)) return { ok: false, error: 'Invalid expose cards' };
     const next = cloneState(state);
     const clean = [];
     const seen = new Set();
@@ -604,7 +613,7 @@
 
   function submitPass(state, seat, cards) {
     if (state.phase !== 'passing') return { ok: false, error: 'Not in passing phase' };
-    if (seat < 0 || seat > 3) return { ok: false, error: 'Invalid seat' };
+    if (!Number.isInteger(seat) || seat < 0 || seat > 3) return { ok: false, error: 'Invalid seat' };
     if (!Array.isArray(cards) || cards.length !== 3) return { ok: false, error: 'Must pass exactly 3 cards' };
     if (new Set(cards).size !== 3) return { ok: false, error: 'Duplicate pass card' };
     for (const c of cards) {
@@ -650,6 +659,7 @@
 
   function playCard(state, seat, cardId) {
     if (state.phase !== 'playing') return { ok: false, error: 'Round not active' };
+    if (!Number.isInteger(seat) || seat < 0 || seat > 3) return { ok: false, error: 'Invalid seat' };
     if (seat !== state.turn) return { ok: false, error: 'Not your turn' };
     const isHidden = Boolean(state.hiddenSeats && state.hiddenSeats[seat]);
     if (isHidden) {
@@ -1217,9 +1227,70 @@
       moveLog: [],
       roundScore: null,
       cryptoVerified: false,
-      lastWinnerSeat: 0
+      lastWinnerSeat: 0,
+      hiddenSeats: [false, false, false, false],
+      seq: 0,
+      controllerEpoch: 0,
+      processedReqIds: []
     };
     return st;
+  }
+
+  function sanitizeStateForPlayer(state, seat) {
+    return createVisibleState(state, seat);
+  }
+
+  function recordReqId(list, reqId) {
+    const out = Array.isArray(list) ? list.slice() : [];
+    if (typeof reqId === 'string' && reqId.length > 0 && !out.includes(reqId)) {
+      out.push(reqId);
+      if (out.length > 64) out.splice(0, out.length - 64);
+    }
+    return out;
+  }
+
+  function applyAction(state, action) {
+    if (!state || !action || typeof action !== 'object') {
+      return { ok: false, error: 'Invalid action', state };
+    }
+    // Check idempotency, monotonic seq, and controllerEpoch BEFORE phase/ended guards.
+    const reqId = typeof action.reqId === 'string' ? action.reqId : null;
+    if (reqId && Array.isArray(state.processedReqIds) && state.processedReqIds.includes(reqId)) {
+      return { ok: true, state, duplicate: true };
+    }
+    const curSeq = Number.isInteger(state.seq) ? state.seq : 0;
+    if (action.seq !== undefined) {
+      if (typeof action.seq !== 'number' || !Number.isFinite(action.seq) || action.seq < curSeq) {
+        return { ok: true, state, stale: true };
+      }
+    }
+    const curEpoch = Number.isInteger(state.controllerEpoch) ? state.controllerEpoch : 0;
+    if (action.controllerEpoch !== undefined) {
+      if (typeof action.controllerEpoch !== 'number' || !Number.isFinite(action.controllerEpoch) || action.controllerEpoch !== curEpoch) {
+        return { ok: true, state, staleEpoch: true };
+      }
+    }
+
+    if (action.type === 'reconnectTakeover') {
+      const next = cloneState(state);
+      next.seq = curSeq + 1;
+      next.controllerEpoch = curEpoch + 1;
+      next.processedReqIds = recordReqId(state.processedReqIds, reqId);
+      return { ok: true, state: next };
+    }
+
+    let res;
+    if (action.type === 'expose') res = submitExpose(state, action.seat, action.cards);
+    else if (action.type === 'pass') res = submitPass(state, action.seat, action.cards);
+    else if (action.type === 'play') res = playCard(state, action.seat, action.card);
+    else return { ok: false, error: 'Unknown action type', state };
+
+    if (!res.ok) return { ok: false, error: res.error, state };
+    const next = res.state;
+    next.seq = curSeq + 1;
+    next.controllerEpoch = curEpoch;
+    next.processedReqIds = recordReqId(state.processedReqIds, reqId);
+    return Object.assign({}, res, { state: next });
   }
 
   const api = {
@@ -1265,7 +1336,9 @@
     submitExpose,
     submitPass,
     playCard,
+    applyAction,
     createVisibleState,
+    sanitizeStateForPlayer,
     sha256Hex,
     canonicalPass,
     createPassCommitment,

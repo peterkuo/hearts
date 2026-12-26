@@ -119,6 +119,7 @@
   let viewSeat = 0; // perspective seat (always 0 in solo, rotating in local, assigned seat in P2P)
   let curtainPendingSeat = null;
   let aiTimer = null;
+  let aiEpoch = 0;
   let trickHoldTimer = null;
   let lastCompletedTrick = null;
   let pendingUndoCallback = null;
@@ -132,6 +133,7 @@
   let p2pRoomCode = '';
   let p2pMySeat = 0;
   let p2pSeatPeers = [null, null, null, null];
+  let p2pSeatTokens = [null, null, null, null];
   let p2pDisconnectTimers = new Map();
   let p2pCommitState = null; // { roundId, commits[4], reveals[4], salts[4], myCards }
 
@@ -285,6 +287,7 @@
 
   // --- Timers ---
   function clearTimers() {
+    aiEpoch++;
     if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
     if (trickHoldTimer) { clearTimeout(trickHoldTimer); trickHoldTimer = null; }
   }
@@ -417,7 +420,7 @@
         toast(t('undoAccepted'));
         return;
       }
-      p2p.broadcast({ type: 'undo_req', seat: p2pMySeat });
+      p2p.broadcast({ type: 'undo_req', seat: p2pMySeat, roundId: state?.roundId }, 'player');
       toast(t('undoReqSent'));
       return;
     }
@@ -563,7 +566,7 @@
     const seat = viewSeat;
     if (!seatIsHuman(seat)) return;
     if (p2p) {
-      p2p.broadcast({ type: 'expose', seat, cards });
+      p2p.broadcast({ type: 'expose', seat, cards, roundId: state.roundId });
     }
     pushUndo();
     const res = C.submitExpose(state, seat, cards);
@@ -591,7 +594,10 @@
     const seat = viewSeat;
     if (!seatIsHuman(seat) || cards.length !== 3) return;
     if (p2p) {
-      // Simultaneous SHA-256 Commit-Reveal pass phase!
+      // Simultaneous SHA-256 Commit-Reveal pass phase! Prevent duplicate/conflicting re-commits.
+      if (p2pCommitState && p2pCommitState.roundId === state.roundId && p2pCommitState.commits[seat]) {
+        return;
+      }
       const com = C.createPassCommitment(state.roundId, seat, cards);
       if (!p2pCommitState || p2pCommitState.roundId !== state.roundId) {
         p2pCommitState = { roundId: state.roundId, commits: [null, null, null, null], reveals: [null, null, null, null], salts: [null, null, null, null], myCards: null };
@@ -599,7 +605,7 @@
       p2pCommitState.commits[seat] = com.commitment;
       p2pCommitState.salts[seat] = com.salt;
       p2pCommitState.myCards = cards.slice();
-      p2p.broadcast({ type: 'pass_commit', seat, commitment: com.commitment });
+      p2p.broadcast({ type: 'pass_commit', seat, commitment: com.commitment, roundId: state.roundId });
       selectedCards = [];
       toast(t('passCommitted'));
       if (p2p.isHost) checkHostAiCommits();
@@ -631,12 +637,12 @@
     const seat = state.turn;
     if (!seatIsHuman(seat)) return;
     if (p2p) {
-      p2p.broadcast({ type: 'play', seat, card: cardId });
+      p2p.broadcast({ type: 'play', seat, card: cardId, roundId: state.roundId });
     }
     applyPlayStep(seat, cardId, true);
   }
 
-  function applyPlayStep(seat, cardId, fromHuman) {
+  function applyPlayStep(seat, cardId, fromHuman, skipProofBroadcast) {
     if (fromHuman) pushUndo();
     const res = C.playCard(state, seat, cardId);
     if (!res.ok) {
@@ -652,16 +658,19 @@
       lastCompletedTrick = res.trickCompleted;
       if (state.phase === 'ended') {
         applyRoundScoreToBucket();
-        if (p2p && p2p.isHost && p2pProofBundle) {
-          p2p.broadcast({ type: 'proof_bundle', proof: p2pProofBundle });
+        if (!skipProofBroadcast && p2p && p2p.isHost && p2pProofBundle) {
+          p2p.broadcast({ type: 'proof_bundle', proof: p2pProofBundle, roundId: state.roundId });
         }
       }
       renderAll();
       const delay = state.mode === 'puzzle' && state.phase === 'ended' ? 180 : 650;
+      const holdEpoch = aiEpoch;
+      const holdRoundId = state.roundId;
       trickHoldTimer = setTimeout(() => {
         trickHoldTimer = null;
+        if (holdEpoch !== aiEpoch || !state || state.roundId !== holdRoundId) return;
         lastCompletedTrick = null;
-        if (state && state.phase === 'playing' && prefs.mode === 'local' && humanSeatsCount() >= 2 && seatIsHuman(state.turn)) {
+        if (state.phase === 'playing' && prefs.mode === 'local' && humanSeatsCount() >= 2 && seatIsHuman(state.turn)) {
           maybeShowLocalCurtain();
         } else {
           renderAll();
@@ -684,20 +693,24 @@
     if (aiTimer || trickHoldTimer || !state || state.phase === 'ended') return;
     if (p2p && !p2p.isHost) return; // only host drives AI seats in P2P
 
+    const scheduledEpoch = aiEpoch;
+    const scheduledRoundId = state.roundId;
+
     if (state.phase === 'expose') {
       for (let s = 0; s < 4; s++) {
         if (!state.exposeSubmitted[s] && !seatIsHuman(s) && !(p2p && p2pSeatPeers[s])) {
           aiTimer = setTimeout(() => {
             aiTimer = null;
-            if (!state || state.phase !== 'expose') return;
+            if (scheduledEpoch !== aiEpoch || !state || state.roundId !== scheduledRoundId || state.phase !== 'expose') return;
+            if (state.exposeSubmitted[s] || seatIsHuman(s) || (p2p && p2pSeatPeers[s])) return;
             const vis = C.createVisibleState(state, s);
             const exp = AI.chooseExposeCards(vis, seatAiLevel(s));
             const res = C.submitExpose(state, s, exp);
             if (res.ok) {
               state = res.state;
               if (p2p) {
-                p2p.broadcast({ type: 'expose', seat: s, cards: exp });
-                if (state.phase === 'playing') p2p.broadcast({ type: 'phase_playing', leader: state.leader });
+                p2p.broadcast({ type: 'expose', seat: s, cards: exp, roundId: state.roundId });
+                if (state.phase === 'playing') p2p.broadcast({ type: 'phase_playing', leader: state.leader, roundId: state.roundId });
                 broadcastSpectatorSync();
               }
               renderAll();
@@ -716,7 +729,8 @@
         if (!state.pendingPass[s] && !seatIsHuman(s)) {
           aiTimer = setTimeout(() => {
             aiTimer = null;
-            if (!state || state.phase !== 'passing') return;
+            if (scheduledEpoch !== aiEpoch || !state || state.roundId !== scheduledRoundId || state.phase !== 'passing') return;
+            if (state.pendingPass[s] || seatIsHuman(s)) return;
             const vis = C.createVisibleState(state, s);
             const cards = AI.choosePassCards(vis, seatAiLevel(s));
             const res = C.submitPass(state, s, cards);
@@ -738,11 +752,12 @@
       if (p2p && p2pSeatPeers[turn]) return; // waiting for remote human
       aiTimer = setTimeout(() => {
         aiTimer = null;
-        if (!state || state.phase !== 'playing' || state.turn !== turn) return;
+        if (scheduledEpoch !== aiEpoch || !state || state.roundId !== scheduledRoundId || state.phase !== 'playing' || state.turn !== turn) return;
+        if (seatIsHuman(turn) || (p2p && p2pSeatPeers[turn])) return;
         // STRICT ZERO-PEEKING: AI receives ONLY createVisibleState(state, turn)!
         const vis = C.createVisibleState(state, turn);
         const card = AI.choosePlay(vis, seatAiLevel(turn));
-        if (p2p && p2p.isHost) p2p.broadcast({ type: 'play', seat: turn, card });
+        if (p2p && p2p.isHost) p2p.broadcast({ type: 'play', seat: turn, card, roundId: state.roundId });
         applyPlayStep(turn, card, false);
       }, 260);
     }
@@ -1054,8 +1069,9 @@
       if (skipBtn) skipBtn.hidden = selectedCards.length === 0;
     } else if (state.phase === 'passing') {
       if (skipBtn) skipBtn.hidden = true;
+      const p2pCommitted = Boolean(p2p && p2pCommitState && p2pCommitState.roundId === state.roundId && p2pCommitState.commits[viewSeat]);
       actBtn.textContent = t('passCountBtn', { n: selectedCards.length });
-      actBtn.disabled = selectedCards.length !== 3 || !seatIsHuman(viewSeat) || Boolean(state.pendingPass[viewSeat]);
+      actBtn.disabled = selectedCards.length !== 3 || !seatIsHuman(viewSeat) || Boolean(state.pendingPass[viewSeat]) || p2pCommitted;
     } else {
       if (skipBtn) skipBtn.hidden = true;
       actBtn.textContent = t('play');
@@ -1403,10 +1419,14 @@
   // --- P2P & Mental Poker SRA + Pass Commit-Reveal ---
   let p2pProofBundle = null;
   function cleanupP2P() {
+    clearTimers();
     if (p2p) { p2p.close(); p2p = null; }
     for (const tm of p2pDisconnectTimers.values()) clearTimeout(tm);
     p2pDisconnectTimers.clear();
     p2pSeatPeers = [null, null, null, null];
+    p2pSeatTokens = [null, null, null, null];
+    p2pMySeat = 0;
+    p2pRole = 'player';
     p2pRoomCode = '';
     p2pProofBundle = null;
     p2pCommitState = null;
@@ -1442,26 +1462,30 @@
           toast(String(detail || 'P2P error'));
         }
       },
-      onPeerJoin: (peerId, pRole) => {
+      onPeerJoin: (peerId, pRole, joinMsg) => {
         if (!isHost) return;
         if (pRole === 'spectator') {
           p2p.sendTo(peerId, { type: 'spectator_sync', state: makeSpectatorView() });
           updateP2PInfo();
           return;
         }
-        // Assign first free non-host seat
-        const seat = [1, 2, 3].find(s => !p2pSeatPeers[s]);
+        // Reclaim seat by reconnectToken first, else assign first free non-host seat
+        const tok = joinMsg && typeof joinMsg.reconnectToken === 'string' ? joinMsg.reconnectToken : null;
+        const reconSeat = tok ? [1, 2, 3].find(s => p2pSeatTokens[s] && p2pSeatTokens[s] === tok) : undefined;
+        const seat = reconSeat != null ? reconSeat : [1, 2, 3].find(s => !p2pSeatPeers[s]);
         if (seat == null) {
           p2p.sendTo(peerId, { type: '_rejected', reason: 'room_full' });
           return;
         }
+        aiEpoch++;
         p2pSeatPeers[seat] = peerId;
+        if (tok) p2pSeatTokens[seat] = tok;
         if (p2pDisconnectTimers.has(seat)) {
           clearTimeout(p2pDisconnectTimers.get(seat));
           p2pDisconnectTimers.delete(seat);
           toast(t('peerReconnected', { name: seatName(seat) }));
         }
-        if (state && state.phase === 'passing' && p2pCommitState) {
+        if (state && state.phase === 'passing' && p2pCommitState && !p2pCommitState.reveals[seat]) {
           p2pCommitState.commits[seat] = null;
           p2pCommitState.reveals[seat] = null;
           p2pCommitState.salts[seat] = null;
@@ -1474,8 +1498,18 @@
         if (!isHost) return;
         const seat = p2pSeatPeers.indexOf(peerId);
         if (seat < 0) return;
+        if (p2pDisconnectTimers.has(seat)) {
+          clearTimeout(p2pDisconnectTimers.get(seat));
+          p2pDisconnectTimers.delete(seat);
+        }
         if (reason === 'voluntary') {
+          aiEpoch++;
           p2pSeatPeers[seat] = null;
+          p2pSeatTokens[seat] = null;
+          if (state && state.phase === 'passing' && p2pCommitState && !p2pCommitState.reveals[seat]) {
+            p2pCommitState.commits[seat] = null;
+            p2pCommitState.salts[seat] = null;
+          }
           toast(t('peerHandover', { name: seatName(seat) }));
           scheduleAiIfNeeded();
           return;
@@ -1485,9 +1519,14 @@
         const tm = setTimeout(() => {
           p2pDisconnectTimers.delete(seat);
           p2pSeatPeers[seat] = null;
+          p2pSeatTokens[seat] = null;
           if (state && state.phase !== 'ended') {
+            clearTimers();
             state.phase = 'ended';
             state.roundScore = C.scoreTakenCards(state.takenBySeat, state.rules, state.exposedBySeat);
+            applyRoundScoreToBucket();
+            broadcastSpectatorSync();
+            if (p2p) p2p.broadcast({ type: 'round_timeout', seat, roundId: state.roundId, roundScore: state.roundScore }, 'player');
             toast(t('peerTimeout', { name: seatName(seat) }));
             renderAll();
           }
@@ -1631,7 +1670,7 @@
         p2pCommitState.commits[s] = com.commitment;
         p2pCommitState.salts[s] = com.salt;
         p2pCommitState.reveals[s] = cards;
-        p2p.broadcast({ type: 'pass_commit', seat: s, commitment: com.commitment }, 'player');
+        p2p.broadcast({ type: 'pass_commit', seat: s, commitment: com.commitment, roundId: state.roundId }, 'player');
       }
     }
     maybeRevealMyPass();
@@ -1646,7 +1685,7 @@
         p2pCommitState.reveals[seat] = p2pCommitState.myCards.slice();
         if (!p2p.isHost) {
           // Guest reveals ONLY to host (host validates & forwards privately to recipient only)
-          p2p.broadcast({ type: 'pass_reveal_private', seat, cards: p2pCommitState.myCards, salt: p2pCommitState.salts[seat] });
+          p2p.broadcast({ type: 'pass_reveal_private', seat, cards: p2pCommitState.myCards, salt: p2pCommitState.salts[seat], roundId: state.roundId });
         } else {
           tryCompleteCommittedPass();
         }
@@ -1663,6 +1702,8 @@
     for (let s = 0; s < 4; s++) {
       const ok = C.verifyPassCommitment(state.roundId, s, savedReveals[s], savedSalts[s], p2pCommitState.commits[s]);
       if (!ok) { toast(t('cryptoFailed')); return; }
+    }
+    for (let s = 0; s < 4; s++) {
       const res = C.submitPass(state, s, savedReveals[s]);
       if (res.ok) state = res.state;
     }
@@ -1673,6 +1714,7 @@
       const fromSeat = [0, 1, 2, 3].find(s => C.getPassTargetSeat(s, dir) === target);
       p2p.sendTo(p2pSeatPeers[target], {
         type: 'pass_received',
+        roundId: state.roundId,
         fromSeat,
         cards: savedReveals[fromSeat],
         salt: savedSalts[fromSeat],
@@ -1739,6 +1781,7 @@
       return;
     }
     if (msg.type === 'phase_playing' && !p2p.isHost && state) {
+      if (msg.roundId && msg.roundId !== state.roundId) return;
       state.phase = 'playing';
       state.leader = msg.leader;
       state.turn = msg.leader;
@@ -1746,13 +1789,14 @@
       return;
     }
     if (msg.type === 'expose' && state) {
+      if (msg.roundId && msg.roundId !== state.roundId) return;
       if (p2p.isHost && fromPeer && p2pSeatPeers[msg.seat] !== fromPeer) return;
       const res = C.submitExpose(state, msg.seat, msg.cards);
       if (res.ok) {
         state = res.state;
         if (p2p.isHost) {
           p2p.broadcast(msg, null, fromPeer);
-          if (state.phase === 'playing') p2p.broadcast({ type: 'phase_playing', leader: state.leader });
+          if (state.phase === 'playing') p2p.broadcast({ type: 'phase_playing', leader: state.leader, roundId: state.roundId });
           broadcastSpectatorSync();
         }
         renderAll();
@@ -1760,17 +1804,19 @@
       }
       return;
     }
-    if (msg.type === 'pass_commit' && p2pCommitState) {
+    if (msg.type === 'pass_commit' && p2pCommitState && state) {
+      if (msg.roundId && msg.roundId !== state.roundId) return;
       if (p2p.isHost && fromPeer && p2pSeatPeers[msg.seat] !== fromPeer) return;
       p2pCommitState.commits[msg.seat] = msg.commitment;
       if (p2p.isHost) {
-        p2p.broadcast({ type: 'pass_commit', seat: msg.seat, commitment: msg.commitment }, 'player', fromPeer);
+        p2p.broadcast({ type: 'pass_commit', seat: msg.seat, commitment: msg.commitment, roundId: state.roundId }, 'player', fromPeer);
         checkHostAiCommits();
       }
       maybeRevealMyPass();
       return;
     }
-    if (msg.type === 'pass_reveal_private' && p2pCommitState && p2p.isHost) {
+    if (msg.type === 'pass_reveal_private' && p2pCommitState && p2p.isHost && state) {
+      if (msg.roundId && msg.roundId !== state.roundId) return;
       if (fromPeer && p2pSeatPeers[msg.seat] !== fromPeer) return;
       const ok = C.verifyPassCommitment(state.roundId, msg.seat, msg.cards, msg.salt, p2pCommitState.commits[msg.seat]);
       if (!ok) { toast(t('cryptoFailed')); return; }
@@ -1780,6 +1826,7 @@
       return;
     }
     if (msg.type === 'pass_received' && !p2p.isHost && state && state.phase === 'passing') {
+      if (msg.roundId && msg.roundId !== state.roundId) return;
       if (p2pCommitState && p2pCommitState.commits[msg.fromSeat]) {
         const ok = C.verifyPassCommitment(state.roundId, msg.fromSeat, msg.cards, msg.salt, p2pCommitState.commits[msg.fromSeat]);
         if (!ok) { toast(t('cryptoFailed')); return; }
@@ -1802,26 +1849,43 @@
       return;
     }
     if (msg.type === 'play' && state) {
+      if (msg.roundId && msg.roundId !== state.roundId) return;
       if (p2p.isHost && fromPeer && p2pSeatPeers[msg.seat] !== fromPeer) return;
-      const applied = applyPlayStep(msg.seat, msg.card, false);
+      const applied = applyPlayStep(msg.seat, msg.card, false, p2p.isHost);
       if (applied && p2p.isHost) {
         p2p.broadcast(msg, null, fromPeer);
+        if (state.phase === 'ended' && p2pProofBundle) {
+          p2p.broadcast({ type: 'proof_bundle', proof: p2pProofBundle, roundId: state.roundId });
+        }
       }
       return;
     }
-    if (msg.type === 'undo_req') {
+    if (msg.type === 'round_timeout' && !p2p.isHost && state) {
+      if (msg.roundId && msg.roundId !== state.roundId) return;
+      clearTimers();
+      state.phase = 'ended';
+      state.roundScore = msg.roundScore || C.scoreTakenCards(state.takenBySeat, state.rules, state.exposedBySeat);
+      applyRoundScoreToBucket();
+      toast(t('peerTimeout', { name: seatName(msg.seat) }));
+      renderAll();
+      return;
+    }
+    if (msg.type === 'undo_req' && p2pRole !== 'spectator') {
+      if (msg.roundId && state && msg.roundId !== state.roundId) return;
       openUndoConsentDialog(seatName(msg.seat), ok => {
-        p2p.broadcast({ type: 'undo_resp', ok });
+        p2p.broadcast({ type: 'undo_resp', ok, roundId: state?.roundId }, 'player');
         if (ok) performUndoNow();
       });
       return;
     }
-    if (msg.type === 'undo_resp') {
+    if (msg.type === 'undo_resp' && p2pRole !== 'spectator') {
+      if (msg.roundId && state && msg.roundId !== state.roundId) return;
       if (msg.ok) { performUndoNow(); toast(t('undoAccepted')); }
       else toast(t('undoDenied'));
       return;
     }
     if (msg.type === 'proof_bundle' && msg.proof) {
+      if (msg.roundId && state && msg.roundId !== state.roundId) return;
       const res = MP.verifyProofBundle(msg.proof);
       if (state) state.cryptoVerified = res.ok;
       toast(res.ok ? t('cryptoVerified') : t('cryptoFailed'));
@@ -2169,7 +2233,7 @@
       cleanupP2P();
       prefs.mode = 'solo';
       savePrefs();
-      renderAll();
+      startNewRound({ roundNum: 1 });
     });
     document.getElementById('disconnectBtn').addEventListener('click', () => {
       cleanupP2P();
