@@ -171,7 +171,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 }
 .icon-btn:hover { background: var(--surface-2); }
 
-/* Desktop Dual-Pane Single-Page Workspace */
+/* Desktop Dual-Pane Base Container */
 .workspace {
   flex: 1;
   min-height: 0;
@@ -295,7 +295,8 @@ html[data-felt="linen"] .host-ai-badge { color: #7a4b00; }
 .s-badge.exp { background: #783e18; border: 1px solid #f6bf8e; color: #ffe8d4; }
 .s-badge.moon { background: #b83227; color: #fff; }
 
-.seat-backs { display: flex; justify-content: center; height: 20px; }
+.hearts-status-tag, .crypto-badge, .host-ai-badge { pointer-events: none; }
+.seat-backs { display: flex; justify-content: center; height: 20px; pointer-events: none; }
 .pcard-mini-back {
   display: inline-block;
   width: 13px;
@@ -342,6 +343,7 @@ html[data-felt="linen"] .center-arena { background: rgba(255, 255, 255, 0.28); }
   align-items: center;
   justify-items: center;
   gap: 4px 10px;
+  pointer-events: none;
 }
 .tc-slot {
   width: 56px;
@@ -350,6 +352,7 @@ html[data-felt="linen"] .center-arena { background: rgba(255, 255, 255, 0.28); }
   align-items: center;
   justify-content: center;
   border-radius: 6px;
+  pointer-events: none;
 }
 .tc-top { grid-area: top; }
 .tc-left { grid-area: west; }
@@ -462,7 +465,7 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
 .sp-pip.omnibus { background: #1d5fa3; }
 .sp-pip.transformer { background: #b56c18; }
 
-.pcard-svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25)); }
+.pcard-svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25)); pointer-events: none; }
 .pcard-wrap { display: inline-block; position: relative; flex: 0 0 auto; }
 
 .hand-actions { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: nowrap; }
@@ -663,8 +666,18 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
 .move-log .log-trick { background: var(--bg); font-weight: 700; padding: 2px 4px; border-radius: 4px; }
 
 /* Evaluation Panel */
-.status-pill { font-size: 0.7rem; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
+.status-pill { font-size: 0.7rem; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
 .status-pill.on { background: #d8ebe0; color: #1f4d35; }
+.status-toggle-btn {
+  border: 1px solid var(--line);
+  font-weight: 700;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+}
+.status-toggle-btn:hover:not(:disabled) { border-color: var(--accent); background: var(--surface); }
+.status-toggle-btn.on { border-color: #84bfa0; }
+.status-toggle-btn:disabled { cursor: not-allowed; opacity: 0.65; }
 .eval-body { font-size: 0.8rem; display: flex; flex-direction: column; gap: 6px; }
 .eval-empty { margin: 0; color: var(--muted); }
 .eval-summary { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); }
@@ -699,6 +712,7 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
   z-index: 20;
 }
 .result-card {
+  position: relative;
   width: min(560px, 100%);
   max-height: 92%;
   overflow-y: auto;
@@ -706,12 +720,25 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
   color: var(--ink);
   border-radius: 14px;
   border: 1px solid var(--line);
-  padding: 14px;
+  padding: 16px 14px 14px;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
-.result-title { margin: 0; font-size: 1.15rem; }
+.result-close-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  font-size: 1.05rem;
+  z-index: 2;
+}
+[dir="rtl"] .result-close-btn { right: auto; left: 8px; }
+.result-title { margin: 0; font-size: 1.15rem; padding-right: 36px; }
+[dir="rtl"] .result-title { padding-right: 0; padding-left: 36px; }
 .result-sub { margin: 0; font-size: 0.85rem; color: var(--muted); }
 .result-crypto { padding: 5px 9px; border-radius: 8px; background: #e1f2e7; color: #1a5433; font-size: 0.78rem; font-weight: 700; }
 .result-scores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
@@ -840,6 +867,75 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
   max-width: calc(100vw - 24px); text-align: center;
 }
 
+/* Desktop >= 960px: Left 100% full-height felt table, topbar tucked cleanly at top of right sidebar */
+@media (min-width: 960px) {
+  .app-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(308px, 344px);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 8px;
+    padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) 8px 8px;
+  }
+  .workspace { display: contents; }
+  .pane-table { grid-column: 1; grid-row: 1 / 3; min-height: 0; }
+  .topbar {
+    grid-column: 2;
+    grid-row: 1;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 4px 2px 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand-row {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .top-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .lang-select { flex: 1 1 auto; }
+  .pane-side {
+    grid-column: 2;
+    grid-row: 2;
+    padding-top: 8px;
+  }
+  .table-felt { padding: 12px 14px; }
+  .seat-chip { font-size: 0.82rem; padding: 4px 11px; }
+  .seat-name { max-width: 140px; }
+  .table-mid {
+    grid-template-columns: minmax(104px, 168px) minmax(0, 1fr) minmax(104px, 168px);
+    gap: 10px;
+  }
+  .center-arena {
+    min-height: clamp(248px, 36vh, 360px);
+    padding: 12px;
+    gap: 8px;
+  }
+  .trick-compass {
+    --tc-w: clamp(72px, 6.9vw, 102px);
+    grid-template-columns: repeat(3, var(--tc-w));
+    grid-template-rows: repeat(2, calc(var(--tc-w) * 1.4));
+    gap: 8px 18px;
+  }
+  .tc-slot, .tc-slot .pcard-wrap {
+    width: var(--tc-w);
+    height: calc(var(--tc-w) * 1.4);
+  }
+  .player-hand {
+    --card-w: clamp(68px, 7.2vw, 104px);
+    min-height: calc(var(--card-w) * 1.43 + 24px);
+    padding: 18px 8px 4px;
+    overflow-x: hidden;
+  }
+  .card-btn {
+    width: var(--card-w);
+    height: calc(var(--card-w) * 1.428);
+    margin-left: calc(var(--card-w) * -0.40);
+  }
+}
+
 /* Mobile <= 959px: Full-Viewport Card Table + 4 Lightweight Bottom Tabs (0px overflow) */
 @media (max-width: 959px) {
   .topbar { flex-wrap: wrap; padding: 4px 8px 6px; gap: 5px; }
@@ -881,7 +977,7 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
   .table-felt { padding: 6px 6px 8px; border-radius: 10px; }
   .table-mid { grid-template-columns: minmax(64px, 76px) minmax(0, 1fr) minmax(64px, 76px); gap: 3px; }
   .seat-chip { padding: 2px 5px; gap: 3px; font-size: 0.66rem; flex-wrap: wrap; justify-content: center; }
-  .seat-name { max-width: 52px; }
+  .seat-name { max-width: 84px; }
   .seat-backs { height: 13px; }
   .pcard-mini-back { width: 8px; height: 12px; margin-left: -5px; }
   .center-arena { min-height: 150px; padding: 4px; }
@@ -1037,6 +1133,7 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
           <!-- End-of-Round Showdown Overlay inside table -->
           <div id="roundResult" class="round-result" hidden>
             <div class="result-card">
+              <button id="resultCloseBtn" type="button" class="icon-btn result-close-btn" aria-label="Close" title="Close">×</button>
               <h2 id="resultHeadline" class="result-title">Round Complete</h2>
               <p id="resultSub" class="result-sub"></p>
               <div id="resultCrypto" class="result-crypto" hidden></div>
@@ -1128,7 +1225,7 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
         <section class="side-card panel-eval" aria-label="Evaluation">
           <div class="card-head">
             <h2 data-text="evalTitle">◎ Evaluation</h2>
-            <span id="evalStatusTag" class="status-pill">Off</span>
+            <button id="evalStatusTag" type="button" class="status-pill status-toggle-btn" aria-pressed="false" data-text="evalOff">Off</button>
           </div>
           <div id="evalBody" class="eval-body">
             <p class="eval-empty" data-text="evalPrompt">Enable “◎ Eval” to see recommended plays, pass suggestions, expected points, and Shoot-the-Moon warnings.</p>
@@ -1673,7 +1770,10 @@ const messages = {
     "tapAgainNew": "Tap New again to start a new round.",
     "hostOnlyAction": "Only the room host can start a new round.",
     "switchToGongzhu": "⇄ Gong Zhu",
-    "switchToClassic": "⇄ Classic"
+    "switchToClassic": "⇄ Classic",
+    "south": "South",
+    "seatYou": "{dir} (You)",
+    "viewResult": "View Results"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -1951,7 +2051,10 @@ const messages = {
     "tapAgainNew": "再點一次「新局」以重開本局。",
     "hostOnlyAction": "僅房主可開啟下一局。",
     "switchToGongzhu": "⇄ 台灣拱豬",
-    "switchToClassic": "⇄ 傷心小棧"
+    "switchToClassic": "⇄ 傷心小棧",
+    "south": "南家",
+    "seatYou": "{dir}（你）",
+    "viewResult": "查看結算"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -2229,7 +2332,10 @@ const messages = {
     "tapAgainNew": "再点一次「新局」以重开本局。",
     "hostOnlyAction": "仅房主可开启下一局。",
     "switchToGongzhu": "⇄ 台湾拱猪",
-    "switchToClassic": "⇄ 红心大战"
+    "switchToClassic": "⇄ 红心大战",
+    "south": "南家",
+    "seatYou": "{dir}（你）",
+    "viewResult": "查看结算"
   },
   "ja": {
     "name": "日本語",
@@ -2320,10 +2426,10 @@ const messages = {
     "trackerStatsPublic": "Played {p} · Remaining {u}",
     "trackerNoPtsYet": "No point cards yet",
     "voidNone": "—",
-    "you": "You",
-    "west": "West",
-    "north": "North",
-    "east": "East",
+    "you": "あなた",
+    "west": "西家",
+    "north": "北家",
+    "east": "東家",
     "seatLabel": "Seat {n}",
     "human": "Human",
     "ai": "AI",
@@ -2507,7 +2613,10 @@ const messages = {
     "tapAgainNew": "もう一度押すと新しい局を始めます。",
     "hostOnlyAction": "ホストのみ次の局を開始できます。",
     "switchToGongzhu": "⇄ 台湾拱猪",
-    "switchToClassic": "⇄ ハーツ"
+    "switchToClassic": "⇄ ハーツ",
+    "south": "南家",
+    "seatYou": "{dir}（あなた）",
+    "viewResult": "結果を見る"
   },
   "ko": {
     "name": "한국어",
@@ -2598,10 +2707,10 @@ const messages = {
     "trackerStatsPublic": "Played {p} · Remaining {u}",
     "trackerNoPtsYet": "No point cards yet",
     "voidNone": "—",
-    "you": "You",
-    "west": "West",
-    "north": "North",
-    "east": "East",
+    "you": "나",
+    "west": "서",
+    "north": "북",
+    "east": "동",
     "seatLabel": "Seat {n}",
     "human": "Human",
     "ai": "AI",
@@ -2785,7 +2894,10 @@ const messages = {
     "tapAgainNew": "새 라운드를 시작하려면 한 번 더 누르세요.",
     "hostOnlyAction": "방장만 다음 라운드를 시작할 수 있습니다.",
     "switchToGongzhu": "⇄ 대만 공주",
-    "switchToClassic": "⇄ 하츠"
+    "switchToClassic": "⇄ 하츠",
+    "south": "남",
+    "seatYou": "{dir} (나)",
+    "viewResult": "결과 보기"
   },
   "es": {
     "name": "Español",
@@ -2876,10 +2988,10 @@ const messages = {
     "trackerStatsPublic": "Played {p} · Remaining {u}",
     "trackerNoPtsYet": "No point cards yet",
     "voidNone": "—",
-    "you": "You",
-    "west": "West",
-    "north": "North",
-    "east": "East",
+    "you": "Tú",
+    "west": "Oeste",
+    "north": "Norte",
+    "east": "Este",
     "seatLabel": "Seat {n}",
     "human": "Human",
     "ai": "AI",
@@ -3063,7 +3175,10 @@ const messages = {
     "tapAgainNew": "Toca Nueva otra vez para reiniciar.",
     "hostOnlyAction": "Solo el anfitrión puede iniciar otra ronda.",
     "switchToGongzhu": "⇄ Gong Zhu",
-    "switchToClassic": "⇄ Clásico"
+    "switchToClassic": "⇄ Clásico",
+    "south": "Sur",
+    "seatYou": "{dir} (Tú)",
+    "viewResult": "Ver resultados"
   },
   "pt": {
     "name": "Português",
@@ -3154,10 +3269,10 @@ const messages = {
     "trackerStatsPublic": "Played {p} · Remaining {u}",
     "trackerNoPtsYet": "No point cards yet",
     "voidNone": "—",
-    "you": "You",
-    "west": "West",
-    "north": "North",
-    "east": "East",
+    "you": "Você",
+    "west": "Oeste",
+    "north": "Norte",
+    "east": "Leste",
     "seatLabel": "Seat {n}",
     "human": "Human",
     "ai": "AI",
@@ -3341,7 +3456,10 @@ const messages = {
     "tapAgainNew": "Toque em Nova novamente para reiniciar.",
     "hostOnlyAction": "Apenas o anfitrião pode iniciar nova rodada.",
     "switchToGongzhu": "⇄ Gong Zhu",
-    "switchToClassic": "⇄ Clássico"
+    "switchToClassic": "⇄ Clássico",
+    "south": "Sul",
+    "seatYou": "{dir} (Você)",
+    "viewResult": "Ver resultados"
   },
   "fr": {
     "name": "Français",
@@ -3432,10 +3550,10 @@ const messages = {
     "trackerStatsPublic": "Played {p} · Remaining {u}",
     "trackerNoPtsYet": "No point cards yet",
     "voidNone": "—",
-    "you": "You",
-    "west": "West",
-    "north": "North",
-    "east": "East",
+    "you": "Vous",
+    "west": "Ouest",
+    "north": "Nord",
+    "east": "Est",
     "seatLabel": "Seat {n}",
     "human": "Human",
     "ai": "AI",
@@ -3619,7 +3737,10 @@ const messages = {
     "tapAgainNew": "Appuyez encore pour une nouvelle manche.",
     "hostOnlyAction": "Seul l’hôte peut lancer la manche suivante.",
     "switchToGongzhu": "⇄ Gong Zhu",
-    "switchToClassic": "⇄ Classique"
+    "switchToClassic": "⇄ Classique",
+    "south": "Sud",
+    "seatYou": "{dir} (Vous)",
+    "viewResult": "Voir les résultats"
   },
   "de": {
     "name": "Deutsch",
@@ -3710,10 +3831,10 @@ const messages = {
     "trackerStatsPublic": "Played {p} · Remaining {u}",
     "trackerNoPtsYet": "No point cards yet",
     "voidNone": "—",
-    "you": "You",
+    "you": "Du",
     "west": "West",
-    "north": "North",
-    "east": "East",
+    "north": "Nord",
+    "east": "Ost",
     "seatLabel": "Seat {n}",
     "human": "Human",
     "ai": "AI",
@@ -3897,7 +4018,10 @@ const messages = {
     "tapAgainNew": "Erneut tippen für eine neue Runde.",
     "hostOnlyAction": "Nur der Host kann eine neue Runde starten.",
     "switchToGongzhu": "⇄ Gong Zhu",
-    "switchToClassic": "⇄ Klassisch"
+    "switchToClassic": "⇄ Klassisch",
+    "south": "Süd",
+    "seatYou": "{dir} (Du)",
+    "viewResult": "Ergebnisse ansehen"
   },
   "it": {
     "name": "Italiano",
@@ -3988,10 +4112,10 @@ const messages = {
     "trackerStatsPublic": "Played {p} · Remaining {u}",
     "trackerNoPtsYet": "No point cards yet",
     "voidNone": "—",
-    "you": "You",
-    "west": "West",
-    "north": "North",
-    "east": "East",
+    "you": "Tu",
+    "west": "Ovest",
+    "north": "Nord",
+    "east": "Est",
     "seatLabel": "Seat {n}",
     "human": "Human",
     "ai": "AI",
@@ -4175,7 +4299,10 @@ const messages = {
     "tapAgainNew": "Tocca di nuovo Nuova per riavviare.",
     "hostOnlyAction": "Solo l’host può avviare il prossimo turno.",
     "switchToGongzhu": "⇄ Gong Zhu",
-    "switchToClassic": "⇄ Classico"
+    "switchToClassic": "⇄ Classico",
+    "south": "Sud",
+    "seatYou": "{dir} (Tu)",
+    "viewResult": "Vedi risultati"
   },
   "ru": {
     "name": "Русский",
@@ -4266,10 +4393,10 @@ const messages = {
     "trackerStatsPublic": "Played {p} · Remaining {u}",
     "trackerNoPtsYet": "No point cards yet",
     "voidNone": "—",
-    "you": "You",
-    "west": "West",
-    "north": "North",
-    "east": "East",
+    "you": "Вы",
+    "west": "Запад",
+    "north": "Север",
+    "east": "Восток",
     "seatLabel": "Seat {n}",
     "human": "Human",
     "ai": "AI",
@@ -4453,7 +4580,10 @@ const messages = {
     "tapAgainNew": "Нажмите Новая ещё раз для новой раздачи.",
     "hostOnlyAction": "Только хост может начать новый раунд.",
     "switchToGongzhu": "⇄ Гунчжу",
-    "switchToClassic": "⇄ Червы"
+    "switchToClassic": "⇄ Червы",
+    "south": "Юг",
+    "seatYou": "{dir} (Вы)",
+    "viewResult": "Итоги"
   },
   "tr": {
     "name": "Türkçe",
@@ -4544,10 +4674,10 @@ const messages = {
     "trackerStatsPublic": "Played {p} · Remaining {u}",
     "trackerNoPtsYet": "No point cards yet",
     "voidNone": "—",
-    "you": "You",
-    "west": "West",
-    "north": "North",
-    "east": "East",
+    "you": "Sen",
+    "west": "Batı",
+    "north": "Kuzey",
+    "east": "Doğu",
     "seatLabel": "Seat {n}",
     "human": "Human",
     "ai": "AI",
@@ -4731,7 +4861,10 @@ const messages = {
     "tapAgainNew": "Yeni el için tekrar dokunun.",
     "hostOnlyAction": "Yeni eli yalnızca oda sahibi başlatabilir.",
     "switchToGongzhu": "⇄ Gong Zhu",
-    "switchToClassic": "⇄ Klasik"
+    "switchToClassic": "⇄ Klasik",
+    "south": "Güney",
+    "seatYou": "{dir} (Sen)",
+    "viewResult": "Sonuçları gör"
   },
   "ar": {
     "name": "العربية",
@@ -4822,10 +4955,10 @@ const messages = {
     "trackerStatsPublic": "Played {p} · Remaining {u}",
     "trackerNoPtsYet": "No point cards yet",
     "voidNone": "—",
-    "you": "You",
-    "west": "West",
-    "north": "North",
-    "east": "East",
+    "you": "أنت",
+    "west": "الغرب",
+    "north": "الشمال",
+    "east": "الشرق",
     "seatLabel": "Seat {n}",
     "human": "Human",
     "ai": "AI",
@@ -5009,7 +5142,10 @@ const messages = {
     "tapAgainNew": "اضغط جديد مرة أخرى لبدء جولة جديدة.",
     "hostOnlyAction": "يمكن للمضيف فقط بدء جولة جديدة.",
     "switchToGongzhu": "⇄ غونغ تشو",
-    "switchToClassic": "⇄ كلاسيكي"
+    "switchToClassic": "⇄ كلاسيكي",
+    "south": "الجنوب",
+    "seatYou": "{dir} (أنت)",
+    "viewResult": "عرض النتائج"
   },
   "hi": {
     "name": "हिन्दी",
@@ -5100,10 +5236,10 @@ const messages = {
     "trackerStatsPublic": "Played {p} · Remaining {u}",
     "trackerNoPtsYet": "No point cards yet",
     "voidNone": "—",
-    "you": "You",
-    "west": "West",
-    "north": "North",
-    "east": "East",
+    "you": "आप",
+    "west": "पश्चिम",
+    "north": "उत्तर",
+    "east": "पूर्व",
     "seatLabel": "Seat {n}",
     "human": "Human",
     "ai": "AI",
@@ -5287,7 +5423,10 @@ const messages = {
     "tapAgainNew": "नया राउंड शुरू करने के लिए फिर दबाएँ।",
     "hostOnlyAction": "केवल होस्ट नया राउंड शुरू कर सकता है।",
     "switchToGongzhu": "⇄ गोंग झू",
-    "switchToClassic": "⇄ क्लासिक"
+    "switchToClassic": "⇄ क्लासिक",
+    "south": "दक्षिण",
+    "seatYou": "{dir} (आप)",
+    "viewResult": "परिणाम देखें"
   },
   "bn": {
     "name": "বাংলা",
@@ -5378,10 +5517,10 @@ const messages = {
     "trackerStatsPublic": "Played {p} · Remaining {u}",
     "trackerNoPtsYet": "No point cards yet",
     "voidNone": "—",
-    "you": "You",
-    "west": "West",
-    "north": "North",
-    "east": "East",
+    "you": "আপনি",
+    "west": "পশ্চিম",
+    "north": "উত্তর",
+    "east": "পূর্ব",
     "seatLabel": "Seat {n}",
     "human": "Human",
     "ai": "AI",
@@ -5565,7 +5704,10 @@ const messages = {
     "tapAgainNew": "নতুন রাউন্ড শুরু করতে আবার চাপুন।",
     "hostOnlyAction": "শুধুমাত্র হোস্ট নতুন রাউন্ড শুরু করতে পারেন।",
     "switchToGongzhu": "⇄ গং ঝু",
-    "switchToClassic": "⇄ ক্লাসিক"
+    "switchToClassic": "⇄ ক্লাসিক",
+    "south": "দক্ষিণ",
+    "seatYou": "{dir} (আপনি)",
+    "viewResult": "ফলাফল দেখুন"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -5656,10 +5798,10 @@ const messages = {
     "trackerStatsPublic": "Played {p} · Remaining {u}",
     "trackerNoPtsYet": "No point cards yet",
     "voidNone": "—",
-    "you": "You",
-    "west": "West",
-    "north": "North",
-    "east": "East",
+    "you": "Anda",
+    "west": "Barat",
+    "north": "Utara",
+    "east": "Timur",
     "seatLabel": "Seat {n}",
     "human": "Human",
     "ai": "AI",
@@ -5843,7 +5985,10 @@ const messages = {
     "tapAgainNew": "Ketuk Baru lagi untuk ronde baru.",
     "hostOnlyAction": "Hanya host yang dapat memulai ronde baru.",
     "switchToGongzhu": "⇄ Gong Zhu",
-    "switchToClassic": "⇄ Klasik"
+    "switchToClassic": "⇄ Klasik",
+    "south": "Selatan",
+    "seatYou": "{dir} (Anda)",
+    "viewResult": "Lihat hasil"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -5934,10 +6079,10 @@ const messages = {
     "trackerStatsPublic": "Played {p} · Remaining {u}",
     "trackerNoPtsYet": "No point cards yet",
     "voidNone": "—",
-    "you": "You",
-    "west": "West",
-    "north": "North",
-    "east": "East",
+    "you": "Bạn",
+    "west": "Tây",
+    "north": "Bắc",
+    "east": "Đông",
     "seatLabel": "Seat {n}",
     "human": "Human",
     "ai": "AI",
@@ -6121,7 +6266,10 @@ const messages = {
     "tapAgainNew": "Nhấn Ván mới lần nữa để chơi lại.",
     "hostOnlyAction": "Chỉ chủ phòng mới có thể bắt đầu ván mới.",
     "switchToGongzhu": "⇄ Củng Trư",
-    "switchToClassic": "⇄ Cổ điển"
+    "switchToClassic": "⇄ Cổ điển",
+    "south": "Nam",
+    "seatYou": "{dir} (Bạn)",
+    "viewResult": "Xem kết quả"
   },
   "th": {
     "name": "ไทย",
@@ -6212,10 +6360,10 @@ const messages = {
     "trackerStatsPublic": "Played {p} · Remaining {u}",
     "trackerNoPtsYet": "No point cards yet",
     "voidNone": "—",
-    "you": "You",
-    "west": "West",
-    "north": "North",
-    "east": "East",
+    "you": "คุณ",
+    "west": "ตะวันตก",
+    "north": "เหนือ",
+    "east": "ตะวันออก",
     "seatLabel": "Seat {n}",
     "human": "Human",
     "ai": "AI",
@@ -6399,7 +6547,10 @@ const messages = {
     "tapAgainNew": "แตะรอบใหม่อีกครั้งเพื่อเริ่มใหม่",
     "hostOnlyAction": "เฉพาะเจ้าของห้องที่เริ่มรอบใหม่ได้",
     "switchToGongzhu": "⇄ ก่งจู",
-    "switchToClassic": "⇄ คลาสสิก"
+    "switchToClassic": "⇄ คลาสสิก",
+    "south": "ใต้",
+    "seatYou": "{dir} (คุณ)",
+    "viewResult": "ดูผลลัพธ์"
   }
 };
 function detectLanguage(preferred, fallback) {
@@ -9615,7 +9766,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
   const STORE_KEY = 'hearts:v1:state';
   const LANG_KEY = 'hearts:v1:lang';
   const SUPPORTED_LANGS = Object.keys(messages);
-  const DEFAULT_NAMES_KEYS = ['you', 'west', 'north', 'east'];
+  const COMPASS_KEYS = ['south', 'west', 'north', 'east'];
 
   // Safe browser storage wrapper (handles private mode / quota errors gracefully)
   const memStore = new Map();
@@ -9721,6 +9872,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
   let pendingUndoCallback = null;
   let sortMode = 'suit'; // 'suit' | 'rank'
   let scoredCurrentRound = false;
+  let resultDismissed = false;
   let toastTimer = null;
 
   // P2P runtime state
@@ -9745,11 +9897,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
   }
 
   function seatName(seat) {
-    if (prefs.mode === 'local' && prefs.seats[seat]?.kind === 'human') {
-      return t('seatLabel', { n: seat + 1 });
+    const dir = t(COMPASS_KEYS[seat]);
+    if (prefs.mode === 'local' && state?.mode !== 'puzzle') {
+      if (prefs.seats[seat]?.kind === 'human') {
+        const tag = dir + ' ' + (seat + 1);
+        return (seat === viewSeat && curtainPendingSeat == null) ? t('seatYou', { dir: tag }) : tag;
+      }
+      return dir;
     }
-    if (p2p && seat === p2pMySeat && p2pRole === 'player') return t('you');
-    return t(DEFAULT_NAMES_KEYS[seat]);
+    if (p2p) {
+      if (p2pRole === 'player' && seat === p2pMySeat) return t('seatYou', { dir });
+      return dir;
+    }
+    return seat === 0 ? t('seatYou', { dir }) : dir;
   }
 
   function seatIsHuman(seat) {
@@ -9836,6 +9996,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     if (shareBtn) { shareBtn.setAttribute('aria-label', t('share')); shareBtn.title = t('share'); }
     const helpBtn = document.getElementById('help');
     if (helpBtn) { helpBtn.setAttribute('aria-label', t('help')); helpBtn.title = t('help'); }
+    const resClose = document.getElementById('resultCloseBtn');
+    if (resClose) { resClose.setAttribute('aria-label', t('close')); resClose.title = t('close'); }
 
     populateLangSelect();
     populateLevelSelect();
@@ -9895,6 +10057,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     selectedCards = [];
     evalCache = null;
     scoredCurrentRound = false;
+    resultDismissed = false;
     undoStack = [];
     redoStack = [];
     const o = opts || {};
@@ -10001,6 +10164,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     state = restored;
     selectedCards = [];
     evalCache = null;
+    resultDismissed = false;
     viewSeat = determineNextViewSeat();
     renderAll();
     scheduleAiIfNeeded();
@@ -10044,6 +10208,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     }
     selectedCards = [];
     evalCache = null;
+    resultDismissed = state.phase === 'ended' ? resultDismissed : false;
     viewSeat = determineNextViewSeat();
     renderAll();
   }
@@ -10138,6 +10303,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
 
   function handlePrimaryAction() {
     if (!state || curtainPendingSeat != null) return;
+    if (state.phase === 'ended' && resultDismissed) {
+      resultDismissed = false;
+      renderRoundResult();
+      renderActionButtons();
+      return;
+    }
     if (state.phase === 'expose') {
       submitHumanExpose(selectedCards.slice());
       return;
@@ -10495,7 +10666,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
       const backsEl = document.getElementById('seat' + rel + 'Backs');
       const wrapEl = document.getElementById('seat' + rel);
 
-      if (nameEl) nameEl.textContent = seatName(s);
+      if (nameEl) {
+        const sLabel = seatName(s);
+        nameEl.textContent = sLabel;
+        nameEl.title = sLabel;
+      }
       if (roleEl) roleEl.textContent = seatIsHuman(s) || (p2p && p2pSeatPeers[s]) ? t('human') : (t('ai') + ' ' + seatAiLevel(s));
       const cnt = state.hands[s].length;
       if (countEl) countEl.textContent = String(cnt);
@@ -10668,6 +10843,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
       const p2pCommitted = Boolean(p2p && p2pCommitState && p2pCommitState.roundId === state.roundId && p2pCommitState.commits[viewSeat]);
       actBtn.textContent = t('passCountBtn', { n: selectedCards.length });
       actBtn.disabled = selectedCards.length !== 3 || !seatIsHuman(viewSeat) || Boolean(state.pendingPass[viewSeat]) || p2pCommitted;
+    } else if (state.phase === 'ended' && resultDismissed) {
+      if (skipBtn) skipBtn.hidden = true;
+      actBtn.textContent = t('viewResult');
+      actBtn.disabled = false;
     } else {
       if (skipBtn) skipBtn.hidden = true;
       actBtn.textContent = t('play');
@@ -10702,7 +10881,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
       grid.innerHTML = [0, 1, 2, 3].map(s => {
         const val = C.nz(bucket.totals[s] || 0);
         const cls = val === 0 ? '' : (lowWins ? (val >= state.rules.targetScore * 0.7 ? 'neg' : '') : (val > 0 ? 'pos' : 'neg'));
-        return '<div class="sb-cell"><span class="sb-name">' + seatName(s) + '</span><span class="sb-val ' + cls + '" dir="ltr">' + (val > 0 && !lowWins ? '+' + val : val) + '</span></div>';
+        const nm = seatName(s);
+        return '<div class="sb-cell"><span class="sb-name" title="' + nm.replaceAll('"', '&quot;') + '">' + nm + '</span><span class="sb-val ' + cls + '" dir="ltr">' + (val > 0 && !lowWins ? '+' + val : val) + '</span></div>';
       }).join('');
     }
     if (note) {
@@ -10821,17 +11001,22 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     if (!isAssistAllowed()) {
       pill.textContent = t('evalLocked');
       pill.classList.remove('on');
+      pill.setAttribute('aria-pressed', 'false');
+      pill.disabled = true;
       body.innerHTML = '<p class="eval-empty">' + t('evalLocked') + '</p>';
       return;
     }
+    pill.disabled = false;
     if (!evalEnabled) {
       pill.textContent = t('evalOff');
       pill.classList.remove('on');
+      pill.setAttribute('aria-pressed', 'false');
       body.innerHTML = '<p class="eval-empty">' + t('evalPrompt') + '</p>';
       return;
     }
     pill.textContent = t('evalOn');
     pill.classList.add('on');
+    pill.setAttribute('aria-pressed', 'true');
     if (!evalCache) {
       body.innerHTML = '<p class="eval-empty">' + t('waitingTurn') + '</p>';
       return;
@@ -10878,6 +11063,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     const ov = document.getElementById('roundResult');
     if (!ov) return;
     if (state.phase !== 'ended' || !state.roundScore) {
+      resultDismissed = false;
+      ov.hidden = true;
+      return;
+    }
+    if (resultDismissed) {
       ov.hidden = true;
       return;
     }
@@ -11330,6 +11520,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
       selectedCards = [];
       evalCache = null;
       scoredCurrentRound = false;
+      resultDismissed = false;
       undoStack = [];
       redoStack = [];
       p2pMySeat = msg.seat;
@@ -11579,6 +11770,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     selectedCards = [];
     evalCache = null;
     scoredCurrentRound = false;
+    resultDismissed = false;
     state = st;
     viewSeat = st.turn || 0;
     renderAll();
@@ -11678,13 +11870,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
       }
     }
 
-    document.getElementById('undoBtn').addEventListener('click', requestUndo);
-    document.getElementById('redoBtn').addEventListener('click', performForward);
-    document.getElementById('evalToggleBtn').addEventListener('click', () => {
+    function toggleEval() {
       if (!isAssistAllowed()) { toast(t('evalLocked')); return; }
       evalEnabled = !evalEnabled;
       renderAll();
-    });
+    }
+    document.getElementById('undoBtn').addEventListener('click', requestUndo);
+    document.getElementById('redoBtn').addEventListener('click', performForward);
+    document.getElementById('evalToggleBtn').addEventListener('click', toggleEval);
+    document.getElementById('evalStatusTag').addEventListener('click', toggleEval);
     newRoundBtn.addEventListener('click', () => {
       if (p2p && !p2p.isHost) { toast(t('hostOnlyAction')); return; }
       const inProgress = state && state.phase !== 'ended' && state.moveLog.length > 0;
@@ -11700,8 +11894,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     });
     document.getElementById('resultNextBtn').addEventListener('click', () => handleStartNextRound(false));
     document.getElementById('resultNewMatchBtn').addEventListener('click', () => handleStartNextRound(true));
-    document.getElementById('resultReplayBtn').addEventListener('click', () => {
+    document.getElementById('resultCloseBtn').addEventListener('click', () => {
+      resultDismissed = true;
       document.getElementById('roundResult').hidden = true;
+      renderActionButtons();
+    });
+    document.getElementById('resultReplayBtn').addEventListener('click', () => {
+      resultDismissed = true;
+      document.getElementById('roundResult').hidden = true;
+      renderActionButtons();
       document.getElementById('sideTabRecord')?.click();
       document.getElementById('tabRecord')?.click();
     });

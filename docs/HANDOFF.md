@@ -69,6 +69,12 @@ node tools/catalog.mjs --refresh
   - 新增 `tools/state-test.mjs`（介接 `webapp-kit/tools/shared-invariants.mjs`）：`PASS: [hearts] 1000 games, 0 errors`（涵蓋 10% 重複 `reqId` 冪等、10% 舊 `seq` 丟棄、5% 斷線重連 `controllerEpoch` 切換、每 5 步序列化往返與資訊隔離、52 張牌與整數計分守恆、每 100 局記憶體穩定、終局後冪等／亂序／過期 epoch、10 題殘局對稱性與觀戰封包過濾）。
   - 驗證全過：`node tools/offline.mjs` 重建成功、`node --test tools/verify.mjs` 16/16 PASS、`stability-lint` 0 error / 0 warn、`test-differential.mjs` 2000 局 PASS、`test-properties.mjs` 150 局 PASS、`test-crypto-p2p.mjs` PASS、`test-mutation.mjs` 12/12 KILLED、`test-e2e-edge.mjs` PASS（含三視窗 P2P/觀戰、0px overflow、0 errors）。
   - `[KNOWN_BUGS_CANDIDATE]` [跨模組過濾依賴載入順序] `filterForSpectator` 僅寫 `if (root.MentalPoker && !root.MentalPoker.sanitizeForSpectator(msg))` 會在獨立引用或載入順序變動時靜默跳過機密過濾 -> 過濾函式必內建不依賴外部全域物件的機密訊息型別黑名單（或直接 require/import），並由無頭壓測單獨匯入驗證。
+- **UI/Layout 規範對齊（2026-12-27，對齊 `POKER-GAME-SPEC.md` 5 項新規範）**：
+  1. **桌機 >= 960px 左側 100% 全滿屏大牌桌**：`style.css` 以 CSS Grid＋`.workspace { display: contents }` 將 `.topbar` 收進右側欄（`308px–344px`）最上方（零重複 DOM id，不影響手機頂列）；左側牌桌從頂到底 100% 滿屏並以 `clamp()` 自適應放大手牌與中央四家出牌區（`1280×800` 下 0px 溢出且手牌可達 92px 寬）。
+  2. **四家方位一致標示**：`locales.js` 補齊 18 語系 `south`/`west`/`north`/`east`/`you`/`seatYou`/`viewResult`；`app.js` `seatName()` 統一在單人／同機／P2P／觀戰下標示方位（如「南家（你）」/`South (You)` 對齊西／北／東），涵蓋牌桌座位、計分板、斷門追蹤、得牌表、對局紀錄、結算明細與分享戰報，並放大 `.seat-name` 寬度防截字。
+  3. **Pointer-Events 隔離與座標 Hit-Test**：非互動的 `.trick-compass`、`.tc-slot`、`.pcard-svg`、`.seat-backs`、狀態徽章皆設 `pointer-events: none`；E2E 以 `document.elementFromPoint` 驗證手牌按鈕可精準命中。
+  4. **消滅偽按鈕＋結算彈窗 × 關閉鍵**：評估面板右上角 `#evalStatusTag` 由 `<span>` 改實作為真正可點擊切換的 `<button>`（同步 `aria-pressed`、文字與 `#evalToggleBtn`，受限時正確 `disabled`）；`#roundResult` 新增低調 `#resultCloseBtn`（`×`）關閉鍵，關閉後 `#actionBtn` 切為可用「查看結算」且不因 `renderAll()` 彈回。
+  5. **重建 `offline.html` 並擴充 `tools/test-e2e-edge.mjs`**：全數通過 `verify.mjs`、`stability-lint.mjs`、`test-e2e-edge.mjs`（0 error / 0 warn）。
 - 詳見 [AUDIT_REPORT.md](../AUDIT_REPORT.md)：首版 6 道品質驗收與 v002 升級驗收皆 PASS。
 - 待實機項目：線上 Pages 部署核對、`webApps` 目錄同步、iPhone／Android 實機安裝與跨網路 WebRTC 對戰測試。
 

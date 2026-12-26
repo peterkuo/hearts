@@ -277,7 +277,10 @@ const messages = {
     "tapAgainNew": "Tap New again to start a new round.",
     "hostOnlyAction": "Only the room host can start a new round.",
     "switchToGongzhu": "⇄ Gong Zhu",
-    "switchToClassic": "⇄ Classic"
+    "switchToClassic": "⇄ Classic",
+    "south": "South",
+    "seatYou": "{dir} (You)",
+    "viewResult": "View Results"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -555,7 +558,10 @@ const messages = {
     "tapAgainNew": "再點一次「新局」以重開本局。",
     "hostOnlyAction": "僅房主可開啟下一局。",
     "switchToGongzhu": "⇄ 台灣拱豬",
-    "switchToClassic": "⇄ 傷心小棧"
+    "switchToClassic": "⇄ 傷心小棧",
+    "south": "南家",
+    "seatYou": "{dir}（你）",
+    "viewResult": "查看結算"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -833,7 +839,10 @@ const messages = {
     "tapAgainNew": "再点一次「新局」以重开本局。",
     "hostOnlyAction": "仅房主可开启下一局。",
     "switchToGongzhu": "⇄ 台湾拱猪",
-    "switchToClassic": "⇄ 红心大战"
+    "switchToClassic": "⇄ 红心大战",
+    "south": "南家",
+    "seatYou": "{dir}（你）",
+    "viewResult": "查看结算"
   },
   "ja": {
     "name": "日本語",
@@ -924,10 +933,10 @@ const messages = {
     "trackerStatsPublic": "Played {p} · Remaining {u}",
     "trackerNoPtsYet": "No point cards yet",
     "voidNone": "—",
-    "you": "You",
-    "west": "West",
-    "north": "North",
-    "east": "East",
+    "you": "あなた",
+    "west": "西家",
+    "north": "北家",
+    "east": "東家",
     "seatLabel": "Seat {n}",
     "human": "Human",
     "ai": "AI",
@@ -1111,7 +1120,10 @@ const messages = {
     "tapAgainNew": "もう一度押すと新しい局を始めます。",
     "hostOnlyAction": "ホストのみ次の局を開始できます。",
     "switchToGongzhu": "⇄ 台湾拱猪",
-    "switchToClassic": "⇄ ハーツ"
+    "switchToClassic": "⇄ ハーツ",
+    "south": "南家",
+    "seatYou": "{dir}（あなた）",
+    "viewResult": "結果を見る"
   },
   "ko": {
     "name": "한국어",
@@ -1202,10 +1214,10 @@ const messages = {
     "trackerStatsPublic": "Played {p} · Remaining {u}",
     "trackerNoPtsYet": "No point cards yet",
     "voidNone": "—",
-    "you": "You",
-    "west": "West",
-    "north": "North",
-    "east": "East",
+    "you": "나",
+    "west": "서",
+    "north": "북",
+    "east": "동",
     "seatLabel": "Seat {n}",
     "human": "Human",
     "ai": "AI",
@@ -1389,7 +1401,10 @@ const messages = {
     "tapAgainNew": "새 라운드를 시작하려면 한 번 더 누르세요.",
     "hostOnlyAction": "방장만 다음 라운드를 시작할 수 있습니다.",
     "switchToGongzhu": "⇄ 대만 공주",
-    "switchToClassic": "⇄ 하츠"
+    "switchToClassic": "⇄ 하츠",
+    "south": "남",
+    "seatYou": "{dir} (나)",
+    "viewResult": "결과 보기"
   },
   "es": {
     "name": "Español",
@@ -1480,10 +1495,10 @@ const messages = {
     "trackerStatsPublic": "Played {p} · Remaining {u}",
     "trackerNoPtsYet": "No point cards yet",
     "voidNone": "—",
-    "you": "You",
-    "west": "West",
-    "north": "North",
-    "east": "East",
+    "you": "Tú",
+    "west": "Oeste",
+    "north": "Norte",
+    "east": "Este",
     "seatLabel": "Seat {n}",
     "human": "Human",
     "ai": "AI",
@@ -1667,7 +1682,10 @@ const messages = {
     "tapAgainNew": "Toca Nueva otra vez para reiniciar.",
     "hostOnlyAction": "Solo el anfitrión puede iniciar otra ronda.",
     "switchToGongzhu": "⇄ Gong Zhu",
-    "switchToClassic": "⇄ Clásico"
+    "switchToClassic": "⇄ Clásico",
+    "south": "Sur",
+    "seatYou": "{dir} (Tú)",
+    "viewResult": "Ver resultados"
   },
   "pt": {
     "name": "Português",
@@ -1758,10 +1776,10 @@ const messages = {
     "trackerStatsPublic": "Played {p} · Remaining {u}",
     "trackerNoPtsYet": "No point cards yet",
     "voidNone": "—",
-    "you": "You",
-    "west": "West",
-    "north": "North",
-    "east": "East",
+    "you": "Você",
+    "west": "Oeste",
+    "north": "Norte",
+    "east": "Leste",
     "seatLabel": "Seat {n}",
     "human": "Human",
     "ai": "AI",
@@ -1945,7 +1963,10 @@ const messages = {
     "tapAgainNew": "Toque em Nova novamente para reiniciar.",
     "hostOnlyAction": "Apenas o anfitrião pode iniciar nova rodada.",
     "switchToGongzhu": "⇄ Gong Zhu",
-    "switchToClassic": "⇄ Clássico"
+    "switchToClassic": "⇄ Clássico",
+    "south": "Sul",
+    "seatYou": "{dir} (Você)",
+    "viewResult": "Ver resultados"
   },
   "fr": {
     "name": "Français",
@@ -2036,10 +2057,10 @@ const messages = {
     "trackerStatsPublic": "Played {p} · Remaining {u}",
     "trackerNoPtsYet": "No point cards yet",
     "voidNone": "—",
-    "you": "You",
-    "west": "West",
-    "north": "North",
-    "east": "East",
+    "you": "Vous",
+    "west": "Ouest",
+    "north": "Nord",
+    "east": "Est",
     "seatLabel": "Seat {n}",
     "human": "Human",
     "ai": "AI",
@@ -2223,7 +2244,10 @@ const messages = {
     "tapAgainNew": "Appuyez encore pour une nouvelle manche.",
     "hostOnlyAction": "Seul l’hôte peut lancer la manche suivante.",
     "switchToGongzhu": "⇄ Gong Zhu",
-    "switchToClassic": "⇄ Classique"
+    "switchToClassic": "⇄ Classique",
+    "south": "Sud",
+    "seatYou": "{dir} (Vous)",
+    "viewResult": "Voir les résultats"
   },
   "de": {
     "name": "Deutsch",
@@ -2314,10 +2338,10 @@ const messages = {
     "trackerStatsPublic": "Played {p} · Remaining {u}",
     "trackerNoPtsYet": "No point cards yet",
     "voidNone": "—",
-    "you": "You",
+    "you": "Du",
     "west": "West",
-    "north": "North",
-    "east": "East",
+    "north": "Nord",
+    "east": "Ost",
     "seatLabel": "Seat {n}",
     "human": "Human",
     "ai": "AI",
@@ -2501,7 +2525,10 @@ const messages = {
     "tapAgainNew": "Erneut tippen für eine neue Runde.",
     "hostOnlyAction": "Nur der Host kann eine neue Runde starten.",
     "switchToGongzhu": "⇄ Gong Zhu",
-    "switchToClassic": "⇄ Klassisch"
+    "switchToClassic": "⇄ Klassisch",
+    "south": "Süd",
+    "seatYou": "{dir} (Du)",
+    "viewResult": "Ergebnisse ansehen"
   },
   "it": {
     "name": "Italiano",
@@ -2592,10 +2619,10 @@ const messages = {
     "trackerStatsPublic": "Played {p} · Remaining {u}",
     "trackerNoPtsYet": "No point cards yet",
     "voidNone": "—",
-    "you": "You",
-    "west": "West",
-    "north": "North",
-    "east": "East",
+    "you": "Tu",
+    "west": "Ovest",
+    "north": "Nord",
+    "east": "Est",
     "seatLabel": "Seat {n}",
     "human": "Human",
     "ai": "AI",
@@ -2779,7 +2806,10 @@ const messages = {
     "tapAgainNew": "Tocca di nuovo Nuova per riavviare.",
     "hostOnlyAction": "Solo l’host può avviare il prossimo turno.",
     "switchToGongzhu": "⇄ Gong Zhu",
-    "switchToClassic": "⇄ Classico"
+    "switchToClassic": "⇄ Classico",
+    "south": "Sud",
+    "seatYou": "{dir} (Tu)",
+    "viewResult": "Vedi risultati"
   },
   "ru": {
     "name": "Русский",
@@ -2870,10 +2900,10 @@ const messages = {
     "trackerStatsPublic": "Played {p} · Remaining {u}",
     "trackerNoPtsYet": "No point cards yet",
     "voidNone": "—",
-    "you": "You",
-    "west": "West",
-    "north": "North",
-    "east": "East",
+    "you": "Вы",
+    "west": "Запад",
+    "north": "Север",
+    "east": "Восток",
     "seatLabel": "Seat {n}",
     "human": "Human",
     "ai": "AI",
@@ -3057,7 +3087,10 @@ const messages = {
     "tapAgainNew": "Нажмите Новая ещё раз для новой раздачи.",
     "hostOnlyAction": "Только хост может начать новый раунд.",
     "switchToGongzhu": "⇄ Гунчжу",
-    "switchToClassic": "⇄ Червы"
+    "switchToClassic": "⇄ Червы",
+    "south": "Юг",
+    "seatYou": "{dir} (Вы)",
+    "viewResult": "Итоги"
   },
   "tr": {
     "name": "Türkçe",
@@ -3148,10 +3181,10 @@ const messages = {
     "trackerStatsPublic": "Played {p} · Remaining {u}",
     "trackerNoPtsYet": "No point cards yet",
     "voidNone": "—",
-    "you": "You",
-    "west": "West",
-    "north": "North",
-    "east": "East",
+    "you": "Sen",
+    "west": "Batı",
+    "north": "Kuzey",
+    "east": "Doğu",
     "seatLabel": "Seat {n}",
     "human": "Human",
     "ai": "AI",
@@ -3335,7 +3368,10 @@ const messages = {
     "tapAgainNew": "Yeni el için tekrar dokunun.",
     "hostOnlyAction": "Yeni eli yalnızca oda sahibi başlatabilir.",
     "switchToGongzhu": "⇄ Gong Zhu",
-    "switchToClassic": "⇄ Klasik"
+    "switchToClassic": "⇄ Klasik",
+    "south": "Güney",
+    "seatYou": "{dir} (Sen)",
+    "viewResult": "Sonuçları gör"
   },
   "ar": {
     "name": "العربية",
@@ -3426,10 +3462,10 @@ const messages = {
     "trackerStatsPublic": "Played {p} · Remaining {u}",
     "trackerNoPtsYet": "No point cards yet",
     "voidNone": "—",
-    "you": "You",
-    "west": "West",
-    "north": "North",
-    "east": "East",
+    "you": "أنت",
+    "west": "الغرب",
+    "north": "الشمال",
+    "east": "الشرق",
     "seatLabel": "Seat {n}",
     "human": "Human",
     "ai": "AI",
@@ -3613,7 +3649,10 @@ const messages = {
     "tapAgainNew": "اضغط جديد مرة أخرى لبدء جولة جديدة.",
     "hostOnlyAction": "يمكن للمضيف فقط بدء جولة جديدة.",
     "switchToGongzhu": "⇄ غونغ تشو",
-    "switchToClassic": "⇄ كلاسيكي"
+    "switchToClassic": "⇄ كلاسيكي",
+    "south": "الجنوب",
+    "seatYou": "{dir} (أنت)",
+    "viewResult": "عرض النتائج"
   },
   "hi": {
     "name": "हिन्दी",
@@ -3704,10 +3743,10 @@ const messages = {
     "trackerStatsPublic": "Played {p} · Remaining {u}",
     "trackerNoPtsYet": "No point cards yet",
     "voidNone": "—",
-    "you": "You",
-    "west": "West",
-    "north": "North",
-    "east": "East",
+    "you": "आप",
+    "west": "पश्चिम",
+    "north": "उत्तर",
+    "east": "पूर्व",
     "seatLabel": "Seat {n}",
     "human": "Human",
     "ai": "AI",
@@ -3891,7 +3930,10 @@ const messages = {
     "tapAgainNew": "नया राउंड शुरू करने के लिए फिर दबाएँ।",
     "hostOnlyAction": "केवल होस्ट नया राउंड शुरू कर सकता है।",
     "switchToGongzhu": "⇄ गोंग झू",
-    "switchToClassic": "⇄ क्लासिक"
+    "switchToClassic": "⇄ क्लासिक",
+    "south": "दक्षिण",
+    "seatYou": "{dir} (आप)",
+    "viewResult": "परिणाम देखें"
   },
   "bn": {
     "name": "বাংলা",
@@ -3982,10 +4024,10 @@ const messages = {
     "trackerStatsPublic": "Played {p} · Remaining {u}",
     "trackerNoPtsYet": "No point cards yet",
     "voidNone": "—",
-    "you": "You",
-    "west": "West",
-    "north": "North",
-    "east": "East",
+    "you": "আপনি",
+    "west": "পশ্চিম",
+    "north": "উত্তর",
+    "east": "পূর্ব",
     "seatLabel": "Seat {n}",
     "human": "Human",
     "ai": "AI",
@@ -4169,7 +4211,10 @@ const messages = {
     "tapAgainNew": "নতুন রাউন্ড শুরু করতে আবার চাপুন।",
     "hostOnlyAction": "শুধুমাত্র হোস্ট নতুন রাউন্ড শুরু করতে পারেন।",
     "switchToGongzhu": "⇄ গং ঝু",
-    "switchToClassic": "⇄ ক্লাসিক"
+    "switchToClassic": "⇄ ক্লাসিক",
+    "south": "দক্ষিণ",
+    "seatYou": "{dir} (আপনি)",
+    "viewResult": "ফলাফল দেখুন"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -4260,10 +4305,10 @@ const messages = {
     "trackerStatsPublic": "Played {p} · Remaining {u}",
     "trackerNoPtsYet": "No point cards yet",
     "voidNone": "—",
-    "you": "You",
-    "west": "West",
-    "north": "North",
-    "east": "East",
+    "you": "Anda",
+    "west": "Barat",
+    "north": "Utara",
+    "east": "Timur",
     "seatLabel": "Seat {n}",
     "human": "Human",
     "ai": "AI",
@@ -4447,7 +4492,10 @@ const messages = {
     "tapAgainNew": "Ketuk Baru lagi untuk ronde baru.",
     "hostOnlyAction": "Hanya host yang dapat memulai ronde baru.",
     "switchToGongzhu": "⇄ Gong Zhu",
-    "switchToClassic": "⇄ Klasik"
+    "switchToClassic": "⇄ Klasik",
+    "south": "Selatan",
+    "seatYou": "{dir} (Anda)",
+    "viewResult": "Lihat hasil"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -4538,10 +4586,10 @@ const messages = {
     "trackerStatsPublic": "Played {p} · Remaining {u}",
     "trackerNoPtsYet": "No point cards yet",
     "voidNone": "—",
-    "you": "You",
-    "west": "West",
-    "north": "North",
-    "east": "East",
+    "you": "Bạn",
+    "west": "Tây",
+    "north": "Bắc",
+    "east": "Đông",
     "seatLabel": "Seat {n}",
     "human": "Human",
     "ai": "AI",
@@ -4725,7 +4773,10 @@ const messages = {
     "tapAgainNew": "Nhấn Ván mới lần nữa để chơi lại.",
     "hostOnlyAction": "Chỉ chủ phòng mới có thể bắt đầu ván mới.",
     "switchToGongzhu": "⇄ Củng Trư",
-    "switchToClassic": "⇄ Cổ điển"
+    "switchToClassic": "⇄ Cổ điển",
+    "south": "Nam",
+    "seatYou": "{dir} (Bạn)",
+    "viewResult": "Xem kết quả"
   },
   "th": {
     "name": "ไทย",
@@ -4816,10 +4867,10 @@ const messages = {
     "trackerStatsPublic": "Played {p} · Remaining {u}",
     "trackerNoPtsYet": "No point cards yet",
     "voidNone": "—",
-    "you": "You",
-    "west": "West",
-    "north": "North",
-    "east": "East",
+    "you": "คุณ",
+    "west": "ตะวันตก",
+    "north": "เหนือ",
+    "east": "ตะวันออก",
     "seatLabel": "Seat {n}",
     "human": "Human",
     "ai": "AI",
@@ -5003,7 +5054,10 @@ const messages = {
     "tapAgainNew": "แตะรอบใหม่อีกครั้งเพื่อเริ่มใหม่",
     "hostOnlyAction": "เฉพาะเจ้าของห้องที่เริ่มรอบใหม่ได้",
     "switchToGongzhu": "⇄ ก่งจู",
-    "switchToClassic": "⇄ คลาสสิก"
+    "switchToClassic": "⇄ คลาสสิก",
+    "south": "ใต้",
+    "seatYou": "{dir} (คุณ)",
+    "viewResult": "ดูผลลัพธ์"
   }
 };
 function detectLanguage(preferred, fallback) {

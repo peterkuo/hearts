@@ -19,7 +19,7 @@
   const STORE_KEY = 'hearts:v1:state';
   const LANG_KEY = 'hearts:v1:lang';
   const SUPPORTED_LANGS = Object.keys(messages);
-  const DEFAULT_NAMES_KEYS = ['you', 'west', 'north', 'east'];
+  const COMPASS_KEYS = ['south', 'west', 'north', 'east'];
 
   // Safe browser storage wrapper (handles private mode / quota errors gracefully)
   const memStore = new Map();
@@ -125,6 +125,7 @@
   let pendingUndoCallback = null;
   let sortMode = 'suit'; // 'suit' | 'rank'
   let scoredCurrentRound = false;
+  let resultDismissed = false;
   let toastTimer = null;
 
   // P2P runtime state
@@ -149,11 +150,19 @@
   }
 
   function seatName(seat) {
-    if (prefs.mode === 'local' && prefs.seats[seat]?.kind === 'human') {
-      return t('seatLabel', { n: seat + 1 });
+    const dir = t(COMPASS_KEYS[seat]);
+    if (prefs.mode === 'local' && state?.mode !== 'puzzle') {
+      if (prefs.seats[seat]?.kind === 'human') {
+        const tag = dir + ' ' + (seat + 1);
+        return (seat === viewSeat && curtainPendingSeat == null) ? t('seatYou', { dir: tag }) : tag;
+      }
+      return dir;
     }
-    if (p2p && seat === p2pMySeat && p2pRole === 'player') return t('you');
-    return t(DEFAULT_NAMES_KEYS[seat]);
+    if (p2p) {
+      if (p2pRole === 'player' && seat === p2pMySeat) return t('seatYou', { dir });
+      return dir;
+    }
+    return seat === 0 ? t('seatYou', { dir }) : dir;
   }
 
   function seatIsHuman(seat) {
@@ -240,6 +249,8 @@
     if (shareBtn) { shareBtn.setAttribute('aria-label', t('share')); shareBtn.title = t('share'); }
     const helpBtn = document.getElementById('help');
     if (helpBtn) { helpBtn.setAttribute('aria-label', t('help')); helpBtn.title = t('help'); }
+    const resClose = document.getElementById('resultCloseBtn');
+    if (resClose) { resClose.setAttribute('aria-label', t('close')); resClose.title = t('close'); }
 
     populateLangSelect();
     populateLevelSelect();
@@ -299,6 +310,7 @@
     selectedCards = [];
     evalCache = null;
     scoredCurrentRound = false;
+    resultDismissed = false;
     undoStack = [];
     redoStack = [];
     const o = opts || {};
@@ -405,6 +417,7 @@
     state = restored;
     selectedCards = [];
     evalCache = null;
+    resultDismissed = false;
     viewSeat = determineNextViewSeat();
     renderAll();
     scheduleAiIfNeeded();
@@ -448,6 +461,7 @@
     }
     selectedCards = [];
     evalCache = null;
+    resultDismissed = state.phase === 'ended' ? resultDismissed : false;
     viewSeat = determineNextViewSeat();
     renderAll();
   }
@@ -542,6 +556,12 @@
 
   function handlePrimaryAction() {
     if (!state || curtainPendingSeat != null) return;
+    if (state.phase === 'ended' && resultDismissed) {
+      resultDismissed = false;
+      renderRoundResult();
+      renderActionButtons();
+      return;
+    }
     if (state.phase === 'expose') {
       submitHumanExpose(selectedCards.slice());
       return;
@@ -899,7 +919,11 @@
       const backsEl = document.getElementById('seat' + rel + 'Backs');
       const wrapEl = document.getElementById('seat' + rel);
 
-      if (nameEl) nameEl.textContent = seatName(s);
+      if (nameEl) {
+        const sLabel = seatName(s);
+        nameEl.textContent = sLabel;
+        nameEl.title = sLabel;
+      }
       if (roleEl) roleEl.textContent = seatIsHuman(s) || (p2p && p2pSeatPeers[s]) ? t('human') : (t('ai') + ' ' + seatAiLevel(s));
       const cnt = state.hands[s].length;
       if (countEl) countEl.textContent = String(cnt);
@@ -1072,6 +1096,10 @@
       const p2pCommitted = Boolean(p2p && p2pCommitState && p2pCommitState.roundId === state.roundId && p2pCommitState.commits[viewSeat]);
       actBtn.textContent = t('passCountBtn', { n: selectedCards.length });
       actBtn.disabled = selectedCards.length !== 3 || !seatIsHuman(viewSeat) || Boolean(state.pendingPass[viewSeat]) || p2pCommitted;
+    } else if (state.phase === 'ended' && resultDismissed) {
+      if (skipBtn) skipBtn.hidden = true;
+      actBtn.textContent = t('viewResult');
+      actBtn.disabled = false;
     } else {
       if (skipBtn) skipBtn.hidden = true;
       actBtn.textContent = t('play');
@@ -1106,7 +1134,8 @@
       grid.innerHTML = [0, 1, 2, 3].map(s => {
         const val = C.nz(bucket.totals[s] || 0);
         const cls = val === 0 ? '' : (lowWins ? (val >= state.rules.targetScore * 0.7 ? 'neg' : '') : (val > 0 ? 'pos' : 'neg'));
-        return '<div class="sb-cell"><span class="sb-name">' + seatName(s) + '</span><span class="sb-val ' + cls + '" dir="ltr">' + (val > 0 && !lowWins ? '+' + val : val) + '</span></div>';
+        const nm = seatName(s);
+        return '<div class="sb-cell"><span class="sb-name" title="' + nm.replaceAll('"', '&quot;') + '">' + nm + '</span><span class="sb-val ' + cls + '" dir="ltr">' + (val > 0 && !lowWins ? '+' + val : val) + '</span></div>';
       }).join('');
     }
     if (note) {
@@ -1225,17 +1254,22 @@
     if (!isAssistAllowed()) {
       pill.textContent = t('evalLocked');
       pill.classList.remove('on');
+      pill.setAttribute('aria-pressed', 'false');
+      pill.disabled = true;
       body.innerHTML = '<p class="eval-empty">' + t('evalLocked') + '</p>';
       return;
     }
+    pill.disabled = false;
     if (!evalEnabled) {
       pill.textContent = t('evalOff');
       pill.classList.remove('on');
+      pill.setAttribute('aria-pressed', 'false');
       body.innerHTML = '<p class="eval-empty">' + t('evalPrompt') + '</p>';
       return;
     }
     pill.textContent = t('evalOn');
     pill.classList.add('on');
+    pill.setAttribute('aria-pressed', 'true');
     if (!evalCache) {
       body.innerHTML = '<p class="eval-empty">' + t('waitingTurn') + '</p>';
       return;
@@ -1282,6 +1316,11 @@
     const ov = document.getElementById('roundResult');
     if (!ov) return;
     if (state.phase !== 'ended' || !state.roundScore) {
+      resultDismissed = false;
+      ov.hidden = true;
+      return;
+    }
+    if (resultDismissed) {
       ov.hidden = true;
       return;
     }
@@ -1734,6 +1773,7 @@
       selectedCards = [];
       evalCache = null;
       scoredCurrentRound = false;
+      resultDismissed = false;
       undoStack = [];
       redoStack = [];
       p2pMySeat = msg.seat;
@@ -1983,6 +2023,7 @@
     selectedCards = [];
     evalCache = null;
     scoredCurrentRound = false;
+    resultDismissed = false;
     state = st;
     viewSeat = st.turn || 0;
     renderAll();
@@ -2082,13 +2123,15 @@
       }
     }
 
-    document.getElementById('undoBtn').addEventListener('click', requestUndo);
-    document.getElementById('redoBtn').addEventListener('click', performForward);
-    document.getElementById('evalToggleBtn').addEventListener('click', () => {
+    function toggleEval() {
       if (!isAssistAllowed()) { toast(t('evalLocked')); return; }
       evalEnabled = !evalEnabled;
       renderAll();
-    });
+    }
+    document.getElementById('undoBtn').addEventListener('click', requestUndo);
+    document.getElementById('redoBtn').addEventListener('click', performForward);
+    document.getElementById('evalToggleBtn').addEventListener('click', toggleEval);
+    document.getElementById('evalStatusTag').addEventListener('click', toggleEval);
     newRoundBtn.addEventListener('click', () => {
       if (p2p && !p2p.isHost) { toast(t('hostOnlyAction')); return; }
       const inProgress = state && state.phase !== 'ended' && state.moveLog.length > 0;
@@ -2104,8 +2147,15 @@
     });
     document.getElementById('resultNextBtn').addEventListener('click', () => handleStartNextRound(false));
     document.getElementById('resultNewMatchBtn').addEventListener('click', () => handleStartNextRound(true));
-    document.getElementById('resultReplayBtn').addEventListener('click', () => {
+    document.getElementById('resultCloseBtn').addEventListener('click', () => {
+      resultDismissed = true;
       document.getElementById('roundResult').hidden = true;
+      renderActionButtons();
+    });
+    document.getElementById('resultReplayBtn').addEventListener('click', () => {
+      resultDismissed = true;
+      document.getElementById('roundResult').hidden = true;
+      renderActionButtons();
       document.getElementById('sideTabRecord')?.click();
       document.getElementById('tabRecord')?.click();
     });
