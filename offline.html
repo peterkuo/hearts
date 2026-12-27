@@ -1,38 +1,105 @@
 <!doctype html>
-<html lang="en" dir="ltr" data-felt="pine">
+<html lang="en" dir="ltr" data-felt="pine" data-shell="warm" data-theme-tone="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f4f1e8">
-  <meta name="description" content="Hearts &amp; Gong Zhu — classic 4-player trick-taking card game with Classic Hearts, Omnibus, Taiwan Gong Zhu variants, Lv.1–6 AI, real-time evaluation, Mental Poker P2P, and offline HTML.">
+  <meta name="description" content="Hearts &amp; Gong Zhu — classic 4-player trick-taking card game with Classic Hearts, Omnibus, Taiwan Gong Zhu variants, Lv.1–6 AI, real-time evaluation, Mental Poker SRA P2P lobby, and offline HTML.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Hearts Classic">
-  <meta property="og:description" content="Classic Hearts, Omnibus, and Taiwan Gong Zhu with Lv.1–6 AI, card tracker, Shoot-the-Moon defense, puzzles, and zero-trust Mental Poker P2P.">
+  <meta property="og:description" content="Classic Hearts, Omnibus, and Taiwan Gong Zhu with Lv.1–6 AI, card tracker, Shoot-the-Moon defense, puzzles, and Mental Poker SRA P2P lobby.">
   <title>Hearts Classic</title>
   <meta name="robots" content="noindex">
   <style>
 /* Hearts & Gong Zhu — Muji Minimalist Dual-Pane Desktop / 4-Tab Full-Viewport Mobile */
 :root {
+  color-scheme: light;
   --bg: #f4f1e8;
   --surface: #fbf9f4;
   --surface-2: #ede8dc;
   --ink: #2c2a26;
-  --muted: #666158;
+  --muted: #5c554b;
   --accent: #38574a;
   --accent-ink: #fbf9f4;
   --danger: #b83227;
   --warn: #b56c18;
   --line: #d6cfc0;
+  --suit-red: #b83227;
+  --suit-black: var(--ink);
+  --suit-diamond: #1e62a8;
+  --suit-club: #1f7a4c;
+  --pos-ink: #246a45;
+  --pill-on-bg: #d8ebe0;
+  --pill-on-line: #84bfa0;
+  --pill-on-ink: #1f4d35;
+  --warn-bg: #fcebe9;
+  --warn-line: #e4b5b0;
+  --warn-ink: #8f2219;
+  --good-bg: #e1f2e7;
+  --good-ink: #1a5433;
+  --mine-bg: #d9eee2;
+  --mine-line: #387556;
+  --played-bg: #eae5d9;
+  --played-line: #ddd6c7;
+  --void-bg: #ede4d6;
+  --k-pig-bg: #f4e6fa; --k-pig-line: #6e2d8a; --k-pig-ink: #4d1963;
+  --k-goat-bg: #ddf7eb; --k-goat-line: #1c7c54; --k-goat-ink: #124d34;
+  --k-trans-bg: #fff0cc; --k-trans-line: #b56c18; --k-trans-ink: #754308;
+  --k-heart-bg: #fceceb; --k-heart-line: #d67e76; --k-heart-ink: #96271e;
+  --toast-bg: #2c2a26;
+  --toast-ink: #fbf9f4;
   --radius: 12px;
   --tap-min: 44px;
   --top-gap: 10px;
+  --side-w: 336px;
   --felt-bg: #2c4e41;
   --felt-bg-2: #213c32;
   --felt-ink: #f6f3eb;
   --felt-muted: #c9d9d0;
   --felt-chip: rgba(20, 36, 30, 0.56);
   --felt-border: rgba(246, 243, 235, 0.16);
+}
+
+/* R163 Poker green-felt calibrated eye-care shell themes */
+html[data-shell="parchment"] {
+  --bg: #ded8ca; --surface: #e7e1d4; --surface-2: #cfc7b6; --line: #b0a591;
+  --ink: #1a1814; --muted: #464036; --accent: #284a3b; --accent-ink: #f7f4ec;
+  --danger: #a8261c; --suit-red: #a8261c;
+}
+html[data-shell="moss"] {
+  --bg: #d1ddd5; --surface: #dce6df; --surface-2: #bfcfc4; --line: #96ad9e;
+  --ink: #141f18; --muted: #364a3e; --accent: #214836; --accent-ink: #f4faf6;
+  --danger: #a8261c; --suit-red: #a8261c;
+}
+html[data-shell="stone"] {
+  --bg: #d7dcd9; --surface: #e2e6e4; --surface-2: #c5ccc8; --line: #9ca6a0;
+  --ink: #161c19; --muted: #3f4944; --accent: #254a3c; --accent-ink: #f5f9f7;
+  --danger: #a8261c; --suit-red: #a8261c;
+}
+html[data-theme-tone="dark"] {
+  color-scheme: dark;
+  --suit-red: #ff8c82; --suit-black: var(--ink); --suit-diamond: #79b8ff; --suit-club: #74d69c;
+  --pos-ink: #7fdca8;
+  --pill-on-bg: #244538; --pill-on-line: #5da382; --pill-on-ink: #dff4e8;
+  --warn-bg: #452624; --warn-line: #8c4842; --warn-ink: #ffb3ac;
+  --good-bg: #214033; --good-ink: #b9efd0;
+  --mine-bg: #264839; --mine-line: #64ad87;
+  --played-bg: #2b3430; --played-line: #3f4d47;
+  --void-bg: #313d37;
+  --k-pig-bg: #3d284a; --k-pig-line: #b982d6; --k-pig-ink: #f2dcff;
+  --k-goat-bg: #1e4234; --k-goat-line: #6ad1a2; --k-goat-ink: #d4fae9;
+  --k-trans-bg: #473619; --k-trans-line: #d4a148; --k-trans-ink: #ffebbd;
+  --k-heart-bg: #482422; --k-heart-line: #c9736b; --k-heart-ink: #ffd1cc;
+  --toast-bg: #edf4f0; --toast-ink: #17211d; --accent-ink: #102019;
+}
+html[data-shell="pineDark"] {
+  --bg: #17211d; --surface: #202d28; --surface-2: #2b3c35; --line: #425950;
+  --ink: #edf4f0; --muted: #b3c5bc; --accent: #83d4ad; --danger: #ff8a80;
+}
+html[data-shell="walnut"] {
+  --bg: #1e1b18; --surface: #282420; --surface-2: #37322c; --line: #524b42;
+  --ink: #f3ede3; --muted: #c3b9a9; --accent: #85d1a9; --danger: #ff8a80;
 }
 
 html[data-felt="linen"] {
@@ -75,7 +142,7 @@ html, body {
 button, select, input, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #update[hidden] { display: none; }
-[hidden] { display: none !important; }
+@media screen { [hidden] { display: none !important; } }
 
 .app-shell {
   display: flex;
@@ -482,7 +549,7 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
   white-space: nowrap;
   min-width: 0;
 }
-.act-btn.primary { background: #e9f2ec; color: #1f3b2f; border-color: #9bbca9; }
+.act-btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .table-felt .act-btn.primary { background: #f4f1e8; color: #213c32; border-color: #fff; }
 .table-felt .act-btn { background: rgba(251, 249, 244, 0.9); color: #2c2a26; }
 .act-btn.subtle { opacity: 0.85; }
@@ -525,9 +592,9 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
 .tool-btn:hover:not(:disabled) { background: var(--surface-2); }
 .tool-btn:disabled { opacity: 0.42; cursor: not-allowed; }
 .tool-btn.confirming, .mini-btn.confirming {
-  background: #fcebe9;
+  background: var(--warn-bg);
   border-color: var(--danger);
-  color: var(--danger);
+  color: var(--warn-ink);
 }
 .eval-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 
@@ -581,10 +648,10 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
 .tracker-legend { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.68rem; color: var(--muted); margin-bottom: 5px; }
 .lg-item { display: inline-flex; align-items: center; gap: 4px; }
 .lg-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; border: 1px solid var(--line); }
-.lg-dot.unseen { background: #fff; border-color: #2c2a26; }
-.lg-dot.mine { background: #d9eee2; border-color: #2f7a53; }
-.lg-dot.key { background: #fff3d6; border-color: #b56c18; }
-.lg-dot.played { background: #e3ded3; border-color: #c2bba8; opacity: 0.55; }
+.lg-dot.unseen { background: var(--surface); border-color: var(--ink); }
+.lg-dot.mine { background: var(--mine-bg); border-color: var(--mine-line); }
+.lg-dot.key { background: var(--k-trans-bg); border-color: var(--k-trans-line); }
+.lg-dot.played { background: var(--played-bg); border-color: var(--played-line); opacity: 0.65; }
 
 .deck-matrix { display: grid; grid-template-columns: 18px repeat(13, minmax(0, 1fr)); gap: 2px; margin-bottom: 8px; }
 .dm-head, .dm-suit, .dm-cell {
@@ -600,15 +667,15 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
 }
 .dm-head { color: var(--muted); font-size: 0.64rem; }
 .dm-suit { font-size: 0.85rem; }
-.dm-cell { border: 1px solid var(--line); background: #fff; }
-.dm-cell.unseen { border-color: #9e9684; background: #fff; }
-.dm-cell.mine { background: #d9eee2; border-color: #387556; }
-.dm-cell.played { background: #eae5d9; border-color: #ddd6c7; opacity: 0.34; text-decoration: line-through; }
+.dm-cell { border: 1px solid var(--line); background: var(--surface); }
+.dm-cell.unseen { border-color: var(--line); background: var(--surface); }
+.dm-cell.mine { background: var(--mine-bg); border-color: var(--mine-line); }
+.dm-cell.played { background: var(--played-bg); border-color: var(--played-line); opacity: 0.42; text-decoration: line-through; }
 /* Highlight key scoring cards: ♠Q, ♥, ♦J, ♣10 */
-.dm-cell.key-pig:not(.played) { background: #f4e6fa; border: 1.5px solid #6e2d8a; color: #4d1963; }
-.dm-cell.key-goat:not(.played) { background: #ddf7eb; border: 1.5px solid #1c7c54; color: #124d34; }
-.dm-cell.key-trans:not(.played) { background: #fff0cc; border: 1.5px solid #b56c18; color: #754308; }
-.dm-cell.key-heart:not(.played):not(.mine) { background: #fceceb; border-color: #d67e76; color: #96271e; }
+.dm-cell.key-pig:not(.played) { background: var(--k-pig-bg); border: 1.5px solid var(--k-pig-line); color: var(--k-pig-ink); }
+.dm-cell.key-goat:not(.played) { background: var(--k-goat-bg); border: 1.5px solid var(--k-goat-line); color: var(--k-goat-ink); }
+.dm-cell.key-trans:not(.played) { background: var(--k-trans-bg); border: 1.5px solid var(--k-trans-line); color: var(--k-trans-ink); }
+.dm-cell.key-heart:not(.played):not(.mine) { background: var(--k-heart-bg); border-color: var(--k-heart-line); color: var(--k-heart-ink); }
 
 .void-matrix { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-bottom: 8px; }
 .void-cell {
@@ -623,7 +690,7 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
 }
 .void-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .void-suits { display: flex; gap: 3px; flex-wrap: wrap; min-height: 15px; }
-.void-tag { font-weight: 800; padding: 0 3px; border-radius: 3px; background: #ede4d6; font-size: 0.66rem; }
+.void-tag { font-weight: 800; padding: 0 3px; border-radius: 3px; background: var(--void-bg); font-size: 0.66rem; }
 .void-none { color: var(--muted); font-size: 0.65rem; }
 
 .tracker-subhead { margin-top: 2px; }
@@ -656,7 +723,7 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
 .sb-cell { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 4px; text-align: center; min-width: 0; }
 .sb-name { display: block; font-size: 0.7rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sb-val { display: block; font-size: 0.92rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-.sb-val.pos { color: #246a45; }
+.sb-val.pos { color: var(--pos-ink); }
 .sb-val.neg { color: var(--danger); }
 .score-scope-note { margin-top: 3px; font-size: 0.68rem; color: var(--muted); }
 
@@ -667,7 +734,7 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
 
 /* Evaluation Panel */
 .status-pill { font-size: 0.7rem; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
-.status-pill.on { background: #d8ebe0; color: #1f4d35; }
+.status-pill.on { background: var(--pill-on-bg); color: var(--pill-on-ink); }
 .status-toggle-btn {
   border: 1px solid var(--line);
   font-weight: 700;
@@ -676,7 +743,7 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
   transition: background 0.15s, border-color 0.15s, opacity 0.15s;
 }
 .status-toggle-btn:hover:not(:disabled) { border-color: var(--accent); background: var(--surface); }
-.status-toggle-btn.on { border-color: #84bfa0; }
+.status-toggle-btn.on { border-color: var(--pill-on-line); }
 .status-toggle-btn:disabled { cursor: not-allowed; opacity: 0.65; }
 .eval-body { font-size: 0.8rem; display: flex; flex-direction: column; gap: 6px; }
 .eval-empty { margin: 0; color: var(--muted); }
@@ -697,8 +764,8 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
 .eval-move-item:hover { background: var(--surface-2); }
 .eval-cards-txt { font-weight: 700; font-size: 0.82rem; }
 .eval-meta { font-size: 0.72rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.eval-warn { padding: 5px 8px; border-radius: 7px; background: #fcebe9; color: #8f2219; font-size: 0.75rem; font-weight: 700; }
-.eval-good { padding: 5px 8px; border-radius: 7px; background: #e1f2e7; color: #1a5433; font-size: 0.75rem; font-weight: 700; }
+.eval-warn { padding: 5px 8px; border-radius: 7px; background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-line); font-size: 0.75rem; font-weight: 700; }
+.eval-good { padding: 5px 8px; border-radius: 7px; background: var(--good-bg); color: var(--good-ink); font-size: 0.75rem; font-weight: 700; }
 
 /* Round Result Overlay */
 .round-result {
@@ -740,7 +807,7 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
 .result-title { margin: 0; font-size: 1.15rem; padding-right: 36px; }
 [dir="rtl"] .result-title { padding-right: 0; padding-left: 36px; }
 .result-sub { margin: 0; font-size: 0.85rem; color: var(--muted); }
-.result-crypto { padding: 5px 9px; border-radius: 8px; background: #e1f2e7; color: #1a5433; font-size: 0.78rem; font-weight: 700; }
+.result-crypto { padding: 5px 9px; border-radius: 8px; background: var(--good-bg); color: var(--good-ink); font-size: 0.78rem; font-weight: 700; }
 .result-scores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .rs-row { display: flex; justify-content: space-between; padding: 6px 9px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); font-size: 0.86rem; font-weight: 700; }
 .showdown-hands { display: flex; flex-direction: column; gap: 5px; }
@@ -810,9 +877,10 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
 .seat-cfg-row { display: flex; align-items: center; gap: 4px; padding: 5px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); font-size: 0.78rem; }
 .seat-cfg-row select { height: 30px; font-size: 0.76rem; }
 .p2p-box { margin-top: 8px; padding: 9px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.p2p-lobby-title { margin: 0; font-size: 0.86rem; font-weight: 700; color: var(--accent); }
 .p2p-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .text-input { height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 0 10px; min-width: 0; }
-.room-input { width: 88px; text-transform: uppercase; font-weight: 800; letter-spacing: 0.12em; text-align: center; }
+.room-input { width: 88px; flex-shrink: 0; max-width: 100%; text-transform: uppercase; font-weight: 800; letter-spacing: 0.12em; text-align: center; }
 .p2p-room-info { padding: 8px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); font-size: 0.82rem; }
 .p2p-leave-row { display: flex; gap: 6px; }
 .hint-note { margin: 0; font-size: 0.78rem; color: var(--muted); }
@@ -834,7 +902,36 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
 
 /* Help Sections */
 .help-body p { margin: 0 0 8px; font-size: 0.86rem; line-height: 1.55; }
-.help-pref { padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.help-pref { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.shell-theme-group { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.shell-theme-label { font-size: 0.82rem; font-weight: 600; color: var(--ink); }
+.shell-swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.shell-swatch {
+  position: relative; width: 44px; height: 44px; padding: 5px; border: none; border-radius: 999px;
+  background: transparent; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+}
+.shell-swatch::before {
+  content: ""; width: 30px; height: 30px; border-radius: 999px;
+  background: var(--sw); border: 2px solid var(--line); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+}
+.shell-swatch.active::before, .shell-swatch[aria-checked="true"]::before {
+  border-color: var(--sw-ring, var(--accent));
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--sw-ring, var(--accent));
+}
+.shell-swatch-custom {
+  position: relative; width: 44px; height: 44px; padding: 5px; border-radius: 999px;
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+}
+.shell-swatch-custom input[type="color"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.shell-custom-dot {
+  width: 30px; height: 30px; border-radius: 999px; border: 2px solid var(--line);
+  background: conic-gradient(#e67e73, #e6be6c, #74c493, #6ca8d9, #a68ad4, #e67e73);
+}
+.shell-swatch-custom.active .shell-custom-dot {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+}
+.shell-swatch-custom:focus-within .shell-custom-dot { outline: 2px solid var(--accent); outline-offset: 2px; }
 .install-block { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
 .install-block h3 { margin: 6px 0 2px; font-size: 0.86rem; }
 .install-block #offline, .install-block #update {
@@ -860,26 +957,42 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
 .curtain-desc { margin: 0; font-size: 0.95rem; color: #d3dfd7; }
 
 .app-toast {
-  position: fixed; inset: auto auto 64px 50%; transform: translateX(-50%);
+  display: none;
+  position: fixed; inset: max(14px, env(safe-area-inset-top, 0px)) auto auto 50%; transform: translateX(-50%);
   margin: 0; padding: 8px 14px; border: none; border-radius: 999px;
-  background: #2c2a26; color: #fbf9f4; font-size: 0.84rem; font-weight: 600;
+  background: var(--toast-bg); color: var(--toast-ink); font-size: 0.84rem; font-weight: 600;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28); pointer-events: none;
   max-width: calc(100vw - 24px); text-align: center;
 }
+.app-toast:popover-open, .app-toast.show { display: block; }
+
+.side-resizer { display: none; }
 
 /* Desktop >= 960px: Left 100% full-height felt table, topbar tucked cleanly at top of right sidebar */
 @media (min-width: 960px) {
   .app-shell {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(308px, 344px);
+    grid-template-columns: minmax(0, 1fr) 8px var(--side-w, 336px);
     grid-template-rows: auto minmax(0, 1fr);
-    column-gap: 8px;
+    column-gap: 0;
     padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) 8px 8px;
   }
   .workspace { display: contents; }
   .pane-table { grid-column: 1; grid-row: 1 / 3; min-height: 0; }
+  .side-resizer {
+    display: flex; align-items: center; justify-content: center;
+    grid-column: 2; grid-row: 1 / 3; cursor: col-resize; user-select: none; touch-action: none;
+  }
+  .side-resizer::before {
+    content: ""; width: 3px; height: 44px; border-radius: 999px; background: var(--line);
+    transition: background 0.15s ease, height 0.15s ease;
+  }
+  .side-resizer:hover::before, .side-resizer:focus-visible::before, body.resizing-side .side-resizer::before {
+    background: var(--accent); height: 76px;
+  }
+  body.resizing-side { cursor: col-resize; user-select: none; }
   .topbar {
-    grid-column: 2;
+    grid-column: 3;
     grid-row: 1;
     flex-direction: column;
     align-items: stretch;
@@ -893,13 +1006,15 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
   }
   .top-controls {
     width: 100%;
-    justify-content: space-between;
+    justify-content: flex-end;
   }
-  .lang-select { flex: 1 1 auto; }
+  .level-select { flex: 1 1 auto; min-width: 0; }
   .pane-side {
-    grid-column: 2;
+    grid-column: 3;
     grid-row: 2;
     padding-top: 8px;
+    container-type: inline-size;
+    container-name: side;
   }
   .table-felt { padding: 12px 14px; }
   .seat-chip { font-size: 0.82rem; padding: 4px 11px; }
@@ -934,6 +1049,25 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
     height: calc(var(--card-w) * 1.428);
     margin-left: calc(var(--card-w) * -0.40);
   }
+}
+
+@container side (min-width: 400px) {
+  .dm-head, .dm-suit, .dm-cell { min-height: 28px; font-size: 0.78rem; }
+  .dm-suit { font-size: 0.96rem; }
+  .played-card-tok { font-size: 0.8rem; padding: 2px 5px; }
+  .tool-btn { min-height: 44px; font-size: 0.86rem; }
+  .sb-name { font-size: 0.78rem; }
+  .sb-val { font-size: 1.08rem; }
+  .move-log { font-size: 0.84rem; }
+  .eval-body { font-size: 0.88rem; }
+  .side-tab-btn { min-height: 36px; font-size: 0.88rem; }
+}
+@container side (min-width: 500px) {
+  .dm-head, .dm-suit, .dm-cell { min-height: 33px; font-size: 0.88rem; }
+  .dm-suit { font-size: 1.06rem; }
+  .tool-btn { font-size: 0.92rem; }
+  .sb-val { font-size: 1.2rem; }
+  .card-head h2 { font-size: 0.96rem; }
 }
 
 /* Mobile <= 959px: Full-Viewport Card Table + 4 Lightweight Bottom Tabs (0px overflow) */
@@ -1006,7 +1140,7 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
   .rules-grid, .seat-config-box, .puzzle-list { grid-template-columns: minmax(0, 1fr); }
   .side-toolbar { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1fr); }
   .tool-btn { font-size: 0.72rem; padding: 0 4px; }
-  .app-toast { inset: auto auto 56px 50%; }
+  .app-toast { inset: max(12px, env(safe-area-inset-top, 0px)) auto auto 50%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1021,11 +1155,10 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
       <div class="brand-row">
         <h1 id="appTitle" class="app-title" data-text="appTitle">Hearts Classic</h1>
         <span id="modeBadge" class="mode-badge" data-text="modeSolo">Solo vs AI</span>
-        <span id="version" class="version-tag" dir="ltr">v001 by TaiOne</span>
+        <span id="version" class="version-tag" dir="ltr">v004 by TaiOne</span>
       </div>
       <div class="top-controls">
         <select id="levelSelect" class="ctrl-select level-select" aria-label="AI Difficulty"></select>
-        <select id="language" class="ctrl-select lang-select" aria-label="Language"></select>
         <button id="shareBtn" type="button" class="icon-btn" aria-label="Share" aria-haspopup="dialog" title="Share">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M15 5l5 5-5 5"/>
@@ -1149,6 +1282,9 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
           </div>
         </div>
       </section>
+
+      <!-- Desktop Resizable Divider (>= 960px) -->
+      <div id="sideResizer" class="side-resizer" role="separator" aria-orientation="vertical" aria-label="Resize side panel" aria-valuemin="300" aria-valuemax="640" aria-valuenow="336" tabindex="0"></div>
 
       <!-- Right Column: Controls, Scoreboard, Side Tabs (Tracker / Record / Eval) -->
       <aside id="paneSide" class="pane-side" data-side-tab="tracker">
@@ -1286,7 +1422,8 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
           </select>
         </div>
         <div id="p2pLobbyBox" class="p2p-box" hidden>
-          <p class="hint-note" data-text="p2pCryptoNote">Zero-trust Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase. AI seats run transparently on the host device.</p>
+          <h4 class="p2p-lobby-title" data-text="p2pLobbyTitle">Online Lobby</h4>
+          <p class="hint-note" data-text="p2pCryptoNote">Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase with post-round key verification. AI seats run transparently on the host device.</p>
           <div class="p2p-row">
             <button id="createRoomBtn" type="button" class="act-btn primary" data-text="createRoom">Create Room</button>
             <input id="joinRoomInput" class="text-input room-input" type="text" maxlength="4" placeholder="ABCD" aria-label="Room code">
@@ -1422,6 +1559,9 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
       <section class="help-pref">
         <h3 data-text="appearance">Appearance</h3>
         <div class="rules-grid">
+          <label class="field-check"><span data-text="langLabel">Language</span>
+            <select id="language" class="ctrl-select lang-select" aria-label="Language"></select>
+          </label>
           <label class="field-check"><span data-text="feltTheme">Table felt</span>
             <select id="helpFeltSelect" class="ctrl-select">
               <option value="pine" data-text="feltPine">Pine Green</option>
@@ -1431,6 +1571,21 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
             </select>
           </label>
           <label class="switch-row"><input id="helpFourColor" type="checkbox"><span data-text="fourColor">4-Color suits (colorblind-friendly)</span></label>
+        </div>
+        <div class="shell-theme-group">
+          <span class="shell-theme-label" data-text="shellTheme">Background &amp; panel eye-care tint</span>
+          <div class="shell-swatches" id="helpShellSwatches" role="radiogroup" aria-label="Background & panel eye-care tint">
+            <button type="button" class="shell-swatch active" data-swatch="warm" role="radio" aria-checked="true" aria-label="Warm Cream" title="Warm Cream" style="--sw:#f4f1e8;--sw-ring:#38574a"></button>
+            <button type="button" class="shell-swatch" data-swatch="parchment" role="radio" aria-checked="false" aria-label="Soft Parchment" title="Soft Parchment" style="--sw:#ded8ca;--sw-ring:#284a3b"></button>
+            <button type="button" class="shell-swatch" data-swatch="moss" role="radio" aria-checked="false" aria-label="Forest Mist" title="Forest Mist" style="--sw:#d1ddd5;--sw-ring:#214836"></button>
+            <button type="button" class="shell-swatch" data-swatch="stone" role="radio" aria-checked="false" aria-label="Stone Gray" title="Stone Gray" style="--sw:#d7dcd9;--sw-ring:#254a3c"></button>
+            <button type="button" class="shell-swatch" data-swatch="pineDark" role="radio" aria-checked="false" aria-label="Pine Ink" title="Pine Ink" style="--sw:#17211d;--sw-ring:#83d4ad"></button>
+            <button type="button" class="shell-swatch" data-swatch="walnut" role="radio" aria-checked="false" aria-label="Walnut Dark" title="Walnut Dark" style="--sw:#1e1b18;--sw-ring:#85d1a9"></button>
+            <label class="shell-swatch-custom" for="helpShellColor" title="Custom color">
+              <input id="helpShellColor" type="color" value="#e6dfd3" aria-label="Custom background color">
+              <span class="shell-custom-dot" aria-hidden="true"></span>
+            </label>
+          </div>
         </div>
       </section>
 
@@ -1488,7 +1643,7 @@ SOFTWARE.</pre></details>
   <!-- Non-shifting Top-Layer Manual Popover Toast -->
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v003';
+const RELEASE = 'v004';
 </script>
 <script>
 'use strict';
@@ -1630,7 +1785,7 @@ const messages = {
     "assistOff": "Off",
     "assistAll": "All players",
     "assistSeat0": "Seat 1 only",
-    "p2pCryptoNote": "Zero-trust Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase. AI seats run transparently on the host device.",
+    "p2pCryptoNote": "Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase with post-round key verification. AI seats run transparently on the host device.",
     "createRoom": "Create Room",
     "joinRoom": "Join",
     "spectate": "Spectate",
@@ -1773,7 +1928,17 @@ const messages = {
     "switchToClassic": "⇄ Classic",
     "south": "South",
     "seatYou": "{dir} (You)",
-    "viewResult": "View Results"
+    "viewResult": "View Results",
+    "p2pLobbyTitle": "Online Lobby",
+    "shellTheme": "Background & panel eye-care tint",
+    "shellWarm": "Warm Cream",
+    "shellParchment": "Soft Parchment",
+    "shellMoss": "Forest Mist",
+    "shellStone": "Stone Gray",
+    "shellPineDark": "Pine Ink",
+    "shellWalnut": "Walnut Dark",
+    "shellCustom": "Custom color",
+    "langLabel": "Language"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -1911,7 +2076,7 @@ const messages = {
     "assistOff": "關閉",
     "assistAll": "全員可用",
     "assistSeat0": "僅座位 1",
-    "p2pCryptoNote": "採用零信任 Mental Poker（SRA）加密洗牌＋傳牌階段同步 SHA-256 Commit-Reveal。AI 座位由房主裝置透明代算。",
+    "p2pCryptoNote": "採 Mental Poker（SRA）加密洗牌＋SHA-256 同步傳牌並附局後驗牌；AI 座位由房主端透明代算。",
     "createRoom": "建立房間",
     "joinRoom": "加入",
     "spectate": "觀戰",
@@ -2054,7 +2219,17 @@ const messages = {
     "switchToClassic": "⇄ 傷心小棧",
     "south": "南家",
     "seatYou": "{dir}（你）",
-    "viewResult": "查看結算"
+    "viewResult": "查看結算",
+    "p2pLobbyTitle": "連線大廳",
+    "shellTheme": "背景與功能區護眼配色",
+    "shellWarm": "暖米白",
+    "shellParchment": "柔暖羊皮紙",
+    "shellMoss": "森霧淺綠",
+    "shellStone": "霧石淺灰",
+    "shellPineDark": "松林深墨",
+    "shellWalnut": "胡桃暗木",
+    "shellCustom": "自訂色票",
+    "langLabel": "語言"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -2192,7 +2367,7 @@ const messages = {
     "assistOff": "关闭",
     "assistAll": "全员可用",
     "assistSeat0": "仅座位 1",
-    "p2pCryptoNote": "采用零信任 Mental Poker（SRA）加密洗牌＋传牌阶段同步 SHA-256 Commit-Reveal。AI 座位由房主端代算。",
+    "p2pCryptoNote": "采用 Mental Poker（SRA）加密洗牌＋SHA-256 同步传牌并附局后验牌；AI 座位由房主端透明代算。",
     "createRoom": "创建房间",
     "joinRoom": "加入",
     "spectate": "观战",
@@ -2335,7 +2510,17 @@ const messages = {
     "switchToClassic": "⇄ 红心大战",
     "south": "南家",
     "seatYou": "{dir}（你）",
-    "viewResult": "查看结算"
+    "viewResult": "查看结算",
+    "p2pLobbyTitle": "联机大厅",
+    "shellTheme": "背景与功能区护眼配色",
+    "shellWarm": "暖米白",
+    "shellParchment": "柔暖羊皮纸",
+    "shellMoss": "森雾浅绿",
+    "shellStone": "雾石浅灰",
+    "shellPineDark": "松林深墨",
+    "shellWalnut": "胡桃暗木",
+    "shellCustom": "自定义色板",
+    "langLabel": "语言"
   },
   "ja": {
     "name": "日本語",
@@ -2473,7 +2658,7 @@ const messages = {
     "assistOff": "Off",
     "assistAll": "All players",
     "assistSeat0": "Seat 1 only",
-    "p2pCryptoNote": "Zero-trust Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase. AI seats run transparently on the host device.",
+    "p2pCryptoNote": "Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase with post-round key verification. AI seats run transparently on the host device.",
     "createRoom": "Create Room",
     "joinRoom": "Join",
     "spectate": "Spectate",
@@ -2616,7 +2801,17 @@ const messages = {
     "switchToClassic": "⇄ ハーツ",
     "south": "南家",
     "seatYou": "{dir}（あなた）",
-    "viewResult": "結果を見る"
+    "viewResult": "結果を見る",
+    "p2pLobbyTitle": "オンラインロビー",
+    "shellTheme": "背景・パネルの目に優しい配色",
+    "shellWarm": "ウォームクリーム",
+    "shellParchment": "ソフトパーチメント",
+    "shellMoss": "フォレストミスト",
+    "shellStone": "ストーングレー",
+    "shellPineDark": "パインインク",
+    "shellWalnut": "ウォールナット暗木",
+    "shellCustom": "カスタム色",
+    "langLabel": "言語"
   },
   "ko": {
     "name": "한국어",
@@ -2754,7 +2949,7 @@ const messages = {
     "assistOff": "Off",
     "assistAll": "All players",
     "assistSeat0": "Seat 1 only",
-    "p2pCryptoNote": "Zero-trust Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase. AI seats run transparently on the host device.",
+    "p2pCryptoNote": "Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase with post-round key verification. AI seats run transparently on the host device.",
     "createRoom": "Create Room",
     "joinRoom": "Join",
     "spectate": "Spectate",
@@ -2897,7 +3092,17 @@ const messages = {
     "switchToClassic": "⇄ 하츠",
     "south": "남",
     "seatYou": "{dir} (나)",
-    "viewResult": "결과 보기"
+    "viewResult": "결과 보기",
+    "p2pLobbyTitle": "온라인 로비",
+    "shellTheme": "배경 및 패널 눈 보호 색상",
+    "shellWarm": "웜 크림",
+    "shellParchment": "소프트 양피지",
+    "shellMoss": "포레스트 미스트",
+    "shellStone": "스톤 그레이",
+    "shellPineDark": "파인 잉크",
+    "shellWalnut": "월넛 다크",
+    "shellCustom": "사용자 지정 색상",
+    "langLabel": "언어"
   },
   "es": {
     "name": "Español",
@@ -3035,7 +3240,7 @@ const messages = {
     "assistOff": "Off",
     "assistAll": "All players",
     "assistSeat0": "Seat 1 only",
-    "p2pCryptoNote": "Zero-trust Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase. AI seats run transparently on the host device.",
+    "p2pCryptoNote": "Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase with post-round key verification. AI seats run transparently on the host device.",
     "createRoom": "Create Room",
     "joinRoom": "Join",
     "spectate": "Spectate",
@@ -3178,7 +3383,17 @@ const messages = {
     "switchToClassic": "⇄ Clásico",
     "south": "Sur",
     "seatYou": "{dir} (Tú)",
-    "viewResult": "Ver resultados"
+    "viewResult": "Ver resultados",
+    "p2pLobbyTitle": "Sala en línea",
+    "shellTheme": "Tono suave para fondo y paneles",
+    "shellWarm": "Crema cálido",
+    "shellParchment": "Pergamino suave",
+    "shellMoss": "Niebla bosque",
+    "shellStone": "Gris piedra",
+    "shellPineDark": "Tinta pino",
+    "shellWalnut": "Nogal oscuro",
+    "shellCustom": "Color personalizado",
+    "langLabel": "Idioma"
   },
   "pt": {
     "name": "Português",
@@ -3316,7 +3531,7 @@ const messages = {
     "assistOff": "Off",
     "assistAll": "All players",
     "assistSeat0": "Seat 1 only",
-    "p2pCryptoNote": "Zero-trust Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase. AI seats run transparently on the host device.",
+    "p2pCryptoNote": "Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase with post-round key verification. AI seats run transparently on the host device.",
     "createRoom": "Create Room",
     "joinRoom": "Join",
     "spectate": "Spectate",
@@ -3459,7 +3674,17 @@ const messages = {
     "switchToClassic": "⇄ Clássico",
     "south": "Sul",
     "seatYou": "{dir} (Você)",
-    "viewResult": "Ver resultados"
+    "viewResult": "Ver resultados",
+    "p2pLobbyTitle": "Lobby Online",
+    "shellTheme": "Tom confortável de fundo e painéis",
+    "shellWarm": "Creme quente",
+    "shellParchment": "Pergaminho suave",
+    "shellMoss": "Névoa floresta",
+    "shellStone": "Cinza pedra",
+    "shellPineDark": "Tinta pinho",
+    "shellWalnut": "Nogueira escura",
+    "shellCustom": "Cor personalizada",
+    "langLabel": "Idioma"
   },
   "fr": {
     "name": "Français",
@@ -3597,7 +3822,7 @@ const messages = {
     "assistOff": "Off",
     "assistAll": "All players",
     "assistSeat0": "Seat 1 only",
-    "p2pCryptoNote": "Zero-trust Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase. AI seats run transparently on the host device.",
+    "p2pCryptoNote": "Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase with post-round key verification. AI seats run transparently on the host device.",
     "createRoom": "Create Room",
     "joinRoom": "Join",
     "spectate": "Spectate",
@@ -3740,7 +3965,17 @@ const messages = {
     "switchToClassic": "⇄ Classique",
     "south": "Sud",
     "seatYou": "{dir} (Vous)",
-    "viewResult": "Voir les résultats"
+    "viewResult": "Voir les résultats",
+    "p2pLobbyTitle": "Salon en ligne",
+    "shellTheme": "Teinte reposante (fond et panneaux)",
+    "shellWarm": "Crème chaude",
+    "shellParchment": "Parchemin doux",
+    "shellMoss": "Brume forêt",
+    "shellStone": "Gris pierre",
+    "shellPineDark": "Encre pin",
+    "shellWalnut": "Noyer sombre",
+    "shellCustom": "Couleur personnalisée",
+    "langLabel": "Langue"
   },
   "de": {
     "name": "Deutsch",
@@ -3878,7 +4113,7 @@ const messages = {
     "assistOff": "Off",
     "assistAll": "All players",
     "assistSeat0": "Seat 1 only",
-    "p2pCryptoNote": "Zero-trust Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase. AI seats run transparently on the host device.",
+    "p2pCryptoNote": "Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase with post-round key verification. AI seats run transparently on the host device.",
     "createRoom": "Create Room",
     "joinRoom": "Join",
     "spectate": "Spectate",
@@ -4021,7 +4256,17 @@ const messages = {
     "switchToClassic": "⇄ Klassisch",
     "south": "Süd",
     "seatYou": "{dir} (Du)",
-    "viewResult": "Ergebnisse ansehen"
+    "viewResult": "Ergebnisse ansehen",
+    "p2pLobbyTitle": "Online-Lobby",
+    "shellTheme": "Augenschonender Hintergrundton",
+    "shellWarm": "Warmes Creme",
+    "shellParchment": "Sanftes Pergament",
+    "shellMoss": "Waldnebel",
+    "shellStone": "Steingrau",
+    "shellPineDark": "Kieferntinte",
+    "shellWalnut": "Walnuss Dunkel",
+    "shellCustom": "Eigene Farbe",
+    "langLabel": "Sprache"
   },
   "it": {
     "name": "Italiano",
@@ -4159,7 +4404,7 @@ const messages = {
     "assistOff": "Off",
     "assistAll": "All players",
     "assistSeat0": "Seat 1 only",
-    "p2pCryptoNote": "Zero-trust Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase. AI seats run transparently on the host device.",
+    "p2pCryptoNote": "Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase with post-round key verification. AI seats run transparently on the host device.",
     "createRoom": "Create Room",
     "joinRoom": "Join",
     "spectate": "Spectate",
@@ -4302,7 +4547,17 @@ const messages = {
     "switchToClassic": "⇄ Classico",
     "south": "Sud",
     "seatYou": "{dir} (Tu)",
-    "viewResult": "Vedi risultati"
+    "viewResult": "Vedi risultati",
+    "p2pLobbyTitle": "Lobby online",
+    "shellTheme": "Tinta riposante sfondo e pannelli",
+    "shellWarm": "Crema caldo",
+    "shellParchment": "Pergamena morbida",
+    "shellMoss": "Nebbia bosco",
+    "shellStone": "Grigio pietra",
+    "shellPineDark": "Inchiostro pino",
+    "shellWalnut": "Noce scuro",
+    "shellCustom": "Colore personalizzato",
+    "langLabel": "Lingua"
   },
   "ru": {
     "name": "Русский",
@@ -4440,7 +4695,7 @@ const messages = {
     "assistOff": "Off",
     "assistAll": "All players",
     "assistSeat0": "Seat 1 only",
-    "p2pCryptoNote": "Zero-trust Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase. AI seats run transparently on the host device.",
+    "p2pCryptoNote": "Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase with post-round key verification. AI seats run transparently on the host device.",
     "createRoom": "Create Room",
     "joinRoom": "Join",
     "spectate": "Spectate",
@@ -4583,7 +4838,17 @@ const messages = {
     "switchToClassic": "⇄ Червы",
     "south": "Юг",
     "seatYou": "{dir} (Вы)",
-    "viewResult": "Итоги"
+    "viewResult": "Итоги",
+    "p2pLobbyTitle": "Онлайн-лобби",
+    "shellTheme": "Комфортный оттенок фона и панелей",
+    "shellWarm": "Тёплый крем",
+    "shellParchment": "Мягкий пергамент",
+    "shellMoss": "Лесной туман",
+    "shellStone": "Каменный серый",
+    "shellPineDark": "Хвойная тьма",
+    "shellWalnut": "Тёмный орех",
+    "shellCustom": "Свой цвет",
+    "langLabel": "Язык"
   },
   "tr": {
     "name": "Türkçe",
@@ -4721,7 +4986,7 @@ const messages = {
     "assistOff": "Off",
     "assistAll": "All players",
     "assistSeat0": "Seat 1 only",
-    "p2pCryptoNote": "Zero-trust Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase. AI seats run transparently on the host device.",
+    "p2pCryptoNote": "Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase with post-round key verification. AI seats run transparently on the host device.",
     "createRoom": "Create Room",
     "joinRoom": "Join",
     "spectate": "Spectate",
@@ -4864,7 +5129,17 @@ const messages = {
     "switchToClassic": "⇄ Klasik",
     "south": "Güney",
     "seatYou": "{dir} (Sen)",
-    "viewResult": "Sonuçları gör"
+    "viewResult": "Sonuçları gör",
+    "p2pLobbyTitle": "Çevrimiçi Lobi",
+    "shellTheme": "Göz yormayan arka plan ve panel tonu",
+    "shellWarm": "Sıcak Krem",
+    "shellParchment": "Yumuşak Parşömen",
+    "shellMoss": "Orman Sisi",
+    "shellStone": "Taş Grisi",
+    "shellPineDark": "Çam Mürekkebi",
+    "shellWalnut": "Koyu Ceviz",
+    "shellCustom": "Özel renk",
+    "langLabel": "Dil"
   },
   "ar": {
     "name": "العربية",
@@ -5002,7 +5277,7 @@ const messages = {
     "assistOff": "Off",
     "assistAll": "All players",
     "assistSeat0": "Seat 1 only",
-    "p2pCryptoNote": "Zero-trust Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase. AI seats run transparently on the host device.",
+    "p2pCryptoNote": "Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase with post-round key verification. AI seats run transparently on the host device.",
     "createRoom": "Create Room",
     "joinRoom": "Join",
     "spectate": "Spectate",
@@ -5145,7 +5420,17 @@ const messages = {
     "switchToClassic": "⇄ كلاسيكي",
     "south": "الجنوب",
     "seatYou": "{dir} (أنت)",
-    "viewResult": "عرض النتائج"
+    "viewResult": "عرض النتائج",
+    "p2pLobbyTitle": "غرفة اللعب عبر الإنترنت",
+    "shellTheme": "لون مريح للعين للخلفية واللوحات",
+    "shellWarm": "كريمي دافئ",
+    "shellParchment": "رقّ ناعم",
+    "shellMoss": "ضباب الغابة",
+    "shellStone": "رمادي حجري",
+    "shellPineDark": "حبر الصنوبر",
+    "shellWalnut": "جوز داكن",
+    "shellCustom": "لون مخصص",
+    "langLabel": "اللغة"
   },
   "hi": {
     "name": "हिन्दी",
@@ -5283,7 +5568,7 @@ const messages = {
     "assistOff": "Off",
     "assistAll": "All players",
     "assistSeat0": "Seat 1 only",
-    "p2pCryptoNote": "Zero-trust Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase. AI seats run transparently on the host device.",
+    "p2pCryptoNote": "Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase with post-round key verification. AI seats run transparently on the host device.",
     "createRoom": "Create Room",
     "joinRoom": "Join",
     "spectate": "Spectate",
@@ -5426,7 +5711,17 @@ const messages = {
     "switchToClassic": "⇄ क्लासिक",
     "south": "दक्षिण",
     "seatYou": "{dir} (आप)",
-    "viewResult": "परिणाम देखें"
+    "viewResult": "परिणाम देखें",
+    "p2pLobbyTitle": "ऑनलाइन लॉबी",
+    "shellTheme": "आँखों के लिए आरामदेह पृष्ठभूमि रंग",
+    "shellWarm": "वॉर्म क्रीम",
+    "shellParchment": "सॉफ़्ट पार्चमेंट",
+    "shellMoss": "फ़ॉरेस्ट मिस्ट",
+    "shellStone": "स्टोन ग्रे",
+    "shellPineDark": "पाइन इंक",
+    "shellWalnut": "डार्क वॉलनट",
+    "shellCustom": "कस्टम रंग",
+    "langLabel": "भाषा"
   },
   "bn": {
     "name": "বাংলা",
@@ -5564,7 +5859,7 @@ const messages = {
     "assistOff": "Off",
     "assistAll": "All players",
     "assistSeat0": "Seat 1 only",
-    "p2pCryptoNote": "Zero-trust Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase. AI seats run transparently on the host device.",
+    "p2pCryptoNote": "Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase with post-round key verification. AI seats run transparently on the host device.",
     "createRoom": "Create Room",
     "joinRoom": "Join",
     "spectate": "Spectate",
@@ -5707,7 +6002,17 @@ const messages = {
     "switchToClassic": "⇄ ক্লাসিক",
     "south": "দক্ষিণ",
     "seatYou": "{dir} (আপনি)",
-    "viewResult": "ফলাফল দেখুন"
+    "viewResult": "ফলাফল দেখুন",
+    "p2pLobbyTitle": "অনলাইন লবি",
+    "shellTheme": "চোখ-আরামদায়ক পটভূমি ও প্যানেল রং",
+    "shellWarm": "ওয়ার্ম ক্রিম",
+    "shellParchment": "সফট পার্চমেন্ট",
+    "shellMoss": "ফরেস্ট মিস্ট",
+    "shellStone": "স্টোন গ্রে",
+    "shellPineDark": "পাইন ইঙ্ক",
+    "shellWalnut": "ডার্ক ওয়ালনাট",
+    "shellCustom": "কাস্টম রং",
+    "langLabel": "ভাষা"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -5845,7 +6150,7 @@ const messages = {
     "assistOff": "Off",
     "assistAll": "All players",
     "assistSeat0": "Seat 1 only",
-    "p2pCryptoNote": "Zero-trust Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase. AI seats run transparently on the host device.",
+    "p2pCryptoNote": "Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase with post-round key verification. AI seats run transparently on the host device.",
     "createRoom": "Create Room",
     "joinRoom": "Join",
     "spectate": "Spectate",
@@ -5988,7 +6293,17 @@ const messages = {
     "switchToClassic": "⇄ Klasik",
     "south": "Selatan",
     "seatYou": "{dir} (Anda)",
-    "viewResult": "Lihat hasil"
+    "viewResult": "Lihat hasil",
+    "p2pLobbyTitle": "Lobi Online",
+    "shellTheme": "Warna latar & panel ramah mata",
+    "shellWarm": "Krem Hangat",
+    "shellParchment": "Perkamen Lembut",
+    "shellMoss": "Kabut Hutan",
+    "shellStone": "Abu Batu",
+    "shellPineDark": "Tinta Pinus",
+    "shellWalnut": "Kenari Gelap",
+    "shellCustom": "Warna kustom",
+    "langLabel": "Bahasa"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -6126,7 +6441,7 @@ const messages = {
     "assistOff": "Off",
     "assistAll": "All players",
     "assistSeat0": "Seat 1 only",
-    "p2pCryptoNote": "Zero-trust Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase. AI seats run transparently on the host device.",
+    "p2pCryptoNote": "Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase with post-round key verification. AI seats run transparently on the host device.",
     "createRoom": "Create Room",
     "joinRoom": "Join",
     "spectate": "Spectate",
@@ -6269,7 +6584,17 @@ const messages = {
     "switchToClassic": "⇄ Cổ điển",
     "south": "Nam",
     "seatYou": "{dir} (Bạn)",
-    "viewResult": "Xem kết quả"
+    "viewResult": "Xem kết quả",
+    "p2pLobbyTitle": "Sảnh trực tuyến",
+    "shellTheme": "Tông màu dịu mắt nền & bảng điều khiển",
+    "shellWarm": "Kem ấm",
+    "shellParchment": "Giấy da dịu",
+    "shellMoss": "Sương rừng",
+    "shellStone": "Xám đá",
+    "shellPineDark": "Mực thông",
+    "shellWalnut": "Óc chó tối",
+    "shellCustom": "Màu tùy chỉnh",
+    "langLabel": "Ngôn ngữ"
   },
   "th": {
     "name": "ไทย",
@@ -6407,7 +6732,7 @@ const messages = {
     "assistOff": "Off",
     "assistAll": "All players",
     "assistSeat0": "Seat 1 only",
-    "p2pCryptoNote": "Zero-trust Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase. AI seats run transparently on the host device.",
+    "p2pCryptoNote": "Mental Poker (SRA) shuffle + SHA-256 Commit-Reveal pass phase with post-round key verification. AI seats run transparently on the host device.",
     "createRoom": "Create Room",
     "joinRoom": "Join",
     "spectate": "Spectate",
@@ -6550,7 +6875,17 @@ const messages = {
     "switchToClassic": "⇄ คลาสสิก",
     "south": "ใต้",
     "seatYou": "{dir} (คุณ)",
-    "viewResult": "ดูผลลัพธ์"
+    "viewResult": "ดูผลลัพธ์",
+    "p2pLobbyTitle": "ล็อบบี้ออนไลน์",
+    "shellTheme": "โทนสีพื้นหลังและแผงถนอมสายตา",
+    "shellWarm": "ครีมอุ่น",
+    "shellParchment": "กระดาษไขนุ่ม",
+    "shellMoss": "หมอกป่า",
+    "shellStone": "เทาหิน",
+    "shellPineDark": "หมึกสน",
+    "shellWalnut": "วอลนัตเข้ม",
+    "shellCustom": "สีกำหนดเอง",
+    "langLabel": "ภาษา"
   }
 };
 function detectLanguage(preferred, fallback) {
@@ -9811,6 +10146,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     schemaVersion: 1,
     aiLevel: 3,
     felt: 'pine',
+    shellTheme: 'warm',
+    shellCustomColor: '#e6dfd3',
+    sideWidth: 336,
     fourColor: false,
     sortAlt: true, // alternating clubs/diamonds/spades/hearts
     mode: 'solo',
@@ -9887,7 +10225,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
 
   function t(key, vars) {
     const dict = messages[currentLang] || messages.en;
-    let str = dict[key] != null ? dict[key] : (messages.en[key] != null ? messages.en[key] : key);
+    let str = dict[key] != null ? dict[key] : (messages.en[key] != null ? messages.en[key] : '');
     if (vars) {
       for (const [k, v] of Object.entries(vars)) {
         str = str.replaceAll('{' + k + '}', String(v));
@@ -9998,6 +10336,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     if (helpBtn) { helpBtn.setAttribute('aria-label', t('help')); helpBtn.title = t('help'); }
     const resClose = document.getElementById('resultCloseBtn');
     if (resClose) { resClose.setAttribute('aria-label', t('close')); resClose.title = t('close'); }
+    const swatchKeys = { warm: 'shellWarm', parchment: 'shellParchment', moss: 'shellMoss', stone: 'shellStone', pineDark: 'shellPineDark', walnut: 'shellWalnut' };
+    document.querySelectorAll('#helpShellSwatches .shell-swatch').forEach(btn => {
+      const lbl = t(swatchKeys[btn.dataset.swatch] || 'shellWarm');
+      if (lbl) { btn.setAttribute('aria-label', lbl); btn.title = lbl; }
+    });
+    const sg = document.getElementById('helpShellSwatches'); if (sg) sg.setAttribute('aria-label', t('shellTheme'));
+    const cl = document.getElementById('helpShellColor')?.closest('.shell-swatch-custom'); if (cl) cl.title = t('shellCustom');
+    const ci = document.getElementById('helpShellColor'); if (ci) ci.setAttribute('aria-label', t('shellCustom'));
 
     populateLangSelect();
     populateLevelSelect();
@@ -10041,6 +10387,103 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     if (fs2) fs2.value = prefs.felt;
     const fc2 = document.getElementById('helpFourColor');
     if (fc2) fc2.checked = Boolean(prefs.fourColor);
+    applyShellTheme();
+    applySideWidth(prefs.sideWidth);
+  }
+
+  const SHELL_PRESETS = {
+    warm: { tone: 'light', bg: '#f4f1e8' },
+    parchment: { tone: 'light', bg: '#ded8ca' },
+    moss: { tone: 'light', bg: '#d1ddd5' },
+    stone: { tone: 'light', bg: '#d7dcd9' },
+    pineDark: { tone: 'dark', bg: '#17211d' },
+    walnut: { tone: 'dark', bg: '#1e1b18' }
+  };
+  const SHELL_CUSTOM_VARS = ['--bg', '--surface', '--surface-2', '--line', '--ink', '--muted', '--accent', '--accent-ink', '--danger'];
+  function parseHexColor(hex) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+    if (!m) return null;
+    const v = parseInt(m[1], 16);
+    return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+  }
+  function rgbToHex(rgb) {
+    return '#' + rgb.map(n => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0')).join('');
+  }
+  function mixRgb(a, b, r) { return [a[0] + (b[0] - a[0]) * r, a[1] + (b[1] - a[1]) * r, a[2] + (b[2] - a[2]) * r]; }
+  function relLum(rgb) {
+    const f = c => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]);
+  }
+  function contrastRatio(a, b) {
+    const l1 = relLum(a), l2 = relLum(b);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  }
+  function applyShellTheme() {
+    const root = document.documentElement;
+    const theme = prefs.shellTheme || 'warm';
+    const customHex = parseHexColor(prefs.shellCustomColor) ? prefs.shellCustomColor : '#e6dfd3';
+    for (const v of SHELL_CUSTOM_VARS) root.style.removeProperty(v);
+    let metaBg = '#f4f1e8';
+    if (theme === 'custom') {
+      const bg = parseHexColor(customHex);
+      const isDark = relLum(bg) < 0.25;
+      const white = [255, 255, 255], black = [0, 0, 0];
+      const surface = isDark ? mixRgb(bg, white, 0.065) : mixRgb(bg, white, relLum(bg) > 0.78 ? 0.55 : 0.28);
+      const surface2 = isDark ? mixRgb(bg, white, 0.13) : mixRgb(bg, black, 0.075);
+      const line = isDark ? mixRgb(bg, white, 0.26) : mixRgb(bg, black, 0.18);
+      let ink = isDark ? [237, 244, 240] : [22, 24, 21];
+      if (contrastRatio(ink, bg) < 7 || contrastRatio(ink, surface) < 7) {
+        ink = contrastRatio(white, bg) >= contrastRatio(black, bg) ? white : black;
+      }
+      const tone = relLum(ink) > 0.5 ? 'dark' : 'light';
+      let muted = mixRgb(ink, surface, 0.28);
+      if (contrastRatio(muted, surface) < 4.8) muted = mixRgb(ink, surface, 0.16);
+      root.dataset.shell = 'custom';
+      root.dataset.themeTone = tone;
+      root.style.setProperty('--bg', rgbToHex(bg));
+      root.style.setProperty('--surface', rgbToHex(surface));
+      root.style.setProperty('--surface-2', rgbToHex(surface2));
+      root.style.setProperty('--line', rgbToHex(line));
+      root.style.setProperty('--ink', rgbToHex(ink));
+      root.style.setProperty('--muted', rgbToHex(muted));
+      root.style.setProperty('--accent', tone === 'dark' ? '#83d4ad' : '#254a3c');
+      root.style.setProperty('--accent-ink', tone === 'dark' ? '#102019' : '#f7f9f8');
+      root.style.setProperty('--danger', tone === 'dark' ? '#ff8a80' : '#a8261c');
+      metaBg = rgbToHex(bg);
+    } else {
+      const preset = SHELL_PRESETS[theme] || SHELL_PRESETS.warm;
+      root.dataset.shell = SHELL_PRESETS[theme] ? theme : 'warm';
+      root.dataset.themeTone = preset.tone;
+      metaBg = preset.bg;
+    }
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', metaBg);
+    const activeKey = theme === 'custom' ? 'custom' : (SHELL_PRESETS[theme] ? theme : 'warm');
+    document.querySelectorAll('#helpShellSwatches .shell-swatch').forEach(btn => {
+      const on = btn.dataset.swatch === activeKey;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-checked', String(on));
+    });
+    const cw = document.getElementById('helpShellColor')?.closest('.shell-swatch-custom'); if (cw) cw.classList.toggle('active', activeKey === 'custom');
+    const ci = document.getElementById('helpShellColor'); if (ci) ci.value = customHex;
+  }
+  function trackerSuitColor(suit) {
+    if (prefs.fourColor) return ['var(--suit-club)', 'var(--suit-diamond)', 'var(--suit-red)', 'var(--suit-black)'][suit];
+    return suit === 1 || suit === 2 ? 'var(--suit-red)' : 'var(--suit-black)';
+  }
+  function clampSideWidth(w) {
+    const maxW = Math.min(640, Math.max(300, Math.floor((window.innerWidth || 1280) * 0.5)));
+    return Math.max(300, Math.min(maxW, Math.round(Number(w) || 336)));
+  }
+  function applySideWidth(w) {
+    const clamped = clampSideWidth(w);
+    prefs.sideWidth = clamped;
+    document.documentElement.style.setProperty('--side-w', clamped + 'px');
+    const res = document.getElementById('sideResizer');
+    if (res) {
+      res.setAttribute('aria-valuemax', String(Math.min(640, Math.max(300, Math.floor((window.innerWidth || 1280) * 0.5)))));
+      res.setAttribute('aria-valuenow', String(clamped));
+    }
   }
 
   // --- Timers ---
@@ -10919,7 +11362,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
       let html = '<div class="dm-head"></div>';
       for (const r of ranks) html += '<div class="dm-head">' + r + '</div>';
       for (const su of [3, 2, 1, 0]) {
-        const col = PC.suitColor(su, prefs.fourColor);
+        const col = trackerSuitColor(su);
         html += '<div class="dm-suit" style="color:' + col + '">' + PC.SUIT_SYMBOLS[su] + '</div>';
         for (const f of faceIdx) {
           const cid = su * 13 + f;
@@ -10944,7 +11387,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
         const tags = [];
         for (let su = 0; su < 4; su++) {
           if (state.voidSuits[s][su]) {
-            tags.push('<span class="void-tag" style="color:' + PC.suitColor(su, prefs.fourColor) + '">' + PC.SUIT_SYMBOLS[su] + '∅</span>');
+            tags.push('<span class="void-tag" style="color:' + trackerSuitColor(su) + '">' + PC.SUIT_SYMBOLS[su] + '∅</span>');
           }
         }
         return '<div class="void-cell"><span class="void-name">' + seatName(s) + '</span><div class="void-suits">' +
@@ -10962,7 +11405,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
         ).sort((a, b) => a - b);
         const scVal = liveScore.deltas[s];
         const toks = ptsCards.map(c => {
-          const col = PC.suitColor(C.suitOf(c), prefs.fourColor);
+          const col = trackerSuitColor(C.suitOf(c));
           return '<span class="played-card-tok" style="color:' + col + '">' + PC.cardLabel(c) + '</span>';
         }).join('');
         return '<div class="played-seat-card"><div class="played-seat-head"><strong>' + seatName(s) + '</strong>' +
@@ -12046,6 +12489,48 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     document.getElementById('helpFourColor').addEventListener('change', ev => {
       prefs.fourColor = ev.target.checked; savePrefs(); renderAll();
     });
+    document.querySelectorAll('#helpShellSwatches .shell-swatch').forEach(btn => {
+      btn.addEventListener('click', () => { prefs.shellTheme = btn.dataset.swatch; savePrefs(); applyShellTheme(); });
+    });
+    const shellColorInp = document.getElementById('helpShellColor');
+    if (shellColorInp) {
+      shellColorInp.addEventListener('input', ev => {
+        prefs.shellTheme = 'custom';
+        prefs.shellCustomColor = ev.target.value;
+        savePrefs();
+        applyShellTheme();
+      });
+    }
+    const resizer = document.getElementById('sideResizer');
+    if (resizer) {
+      let dragging = false;
+      const moveAt = clientX => {
+        const isRtl = document.documentElement.dir === 'rtl';
+        applySideWidth(isRtl ? clientX - 8 : window.innerWidth - clientX - 8);
+      };
+      resizer.addEventListener('pointerdown', e => {
+        if (window.innerWidth < 960) return;
+        dragging = true;
+        document.body.classList.add('resizing-side');
+        try { resizer.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+        e.preventDefault();
+      });
+      resizer.addEventListener('pointermove', e => { if (dragging) moveAt(e.clientX); });
+      const stopDrag = () => {
+        if (!dragging) return;
+        dragging = false;
+        document.body.classList.remove('resizing-side');
+        savePrefs();
+      };
+      resizer.addEventListener('pointerup', stopDrag);
+      resizer.addEventListener('pointercancel', stopDrag);
+      resizer.addEventListener('dblclick', () => { applySideWidth(336); savePrefs(); });
+      resizer.addEventListener('keydown', e => {
+        if (e.key === 'ArrowLeft') { applySideWidth(prefs.sideWidth + (document.documentElement.dir === 'rtl' ? -16 : 16)); savePrefs(); e.preventDefault(); }
+        else if (e.key === 'ArrowRight') { applySideWidth(prefs.sideWidth + (document.documentElement.dir === 'rtl' ? 16 : -16)); savePrefs(); e.preventDefault(); }
+      });
+      window.addEventListener('resize', () => applySideWidth(prefs.sideWidth));
+    }
 
     // Curtain reveal
     document.getElementById('curtainRevealBtn').addEventListener('click', () => {

@@ -69,6 +69,11 @@ node tools/catalog.mjs --refresh
   - 新增 `tools/state-test.mjs`（介接 `webapp-kit/tools/shared-invariants.mjs`）：`PASS: [hearts] 1000 games, 0 errors`（涵蓋 10% 重複 `reqId` 冪等、10% 舊 `seq` 丟棄、5% 斷線重連 `controllerEpoch` 切換、每 5 步序列化往返與資訊隔離、52 張牌與整數計分守恆、每 100 局記憶體穩定、終局後冪等／亂序／過期 epoch、10 題殘局對稱性與觀戰封包過濾）。
   - 驗證全過：`node tools/offline.mjs` 重建成功、`node --test tools/verify.mjs` 16/16 PASS、`stability-lint` 0 error / 0 warn、`test-differential.mjs` 2000 局 PASS、`test-properties.mjs` 150 局 PASS、`test-crypto-p2p.mjs` PASS、`test-mutation.mjs` 12/12 KILLED、`test-e2e-edge.mjs` PASS（含三視窗 P2P/觀戰、0px overflow、0 errors）。
   - `[KNOWN_BUGS_CANDIDATE]` [跨模組過濾依賴載入順序] `filterForSpectator` 僅寫 `if (root.MentalPoker && !root.MentalPoker.sanitizeForSpectator(msg))` 會在獨立引用或載入順序變動時靜默跳過機密過濾 -> 過濾函式必內建不依賴外部全域物件的機密訊息型別黑名單（或直接 require/import），並由無頭壓測單獨匯入驗證。
+- **v004 Wave 2 撲克家族對齊（2026-12-27）**：
+  1. **`R163` 綠絨桌校準護眼主題**：於「？」外觀偏好新增 6 組校準色票＋自訂 `<input type="color">`（自動亮度對比 ≥ 7:1），持久化至 `hearts:v1:state`、18 語系完整；深色模式全面 token 化（52 張記牌矩陣、`key-pig`/`key-goat`/`key-trans`/`key-heart`、斷門標籤、得牌花色與狀態膠囊皆自動適配，牌桌撲克牌面維持獨立高對比白卡面）。
+  2. **`P2P 連線` 入口收斂至 `☰ 模式`「連線大廳」**：單機首屏維持純淨無連線按鈕，`#p2pLobbyBox` 補上「連線大廳」標題並保留完整 SRA + Commit-Reveal 流程。
+  3. **桌機可拖拉側欄 ＋ 語言下拉移入「？」（R100）**：`>= 960px` 新增 `#sideResizer`（`col-resize`、雙擊還原、記憶、夾限 `300px`～`min(50vw, 640px)`）與 `#paneSide` `container-type: inline-size` 縮放記牌器／計分板；`#language` 移入 `#helpDialog`，補上 R105 `@media screen { [hidden] }`、R115 `.room-input`、R154 `#appToast` 預設隱藏＋頂部安全區、R161 `t()` 空字串 fallback。
+  4. **驗收全過**：`offline.mjs` 重建、`verify.mjs`（16/16）、`stability-lint`（0 error / 0 warn）、`stability-smoke`（8/8）、`differential` / `properties` / `crypto-p2p` / `state-test`（1000 games）、`test-e2e-edge.mjs`（errors=0）。
 - **UI/Layout 規範對齊（2026-12-27，對齊 `POKER-GAME-SPEC.md` 5 項新規範）**：
   1. **桌機 >= 960px 左側 100% 全滿屏大牌桌**：`style.css` 以 CSS Grid＋`.workspace { display: contents }` 將 `.topbar` 收進右側欄（`308px–344px`）最上方（零重複 DOM id，不影響手機頂列）；左側牌桌從頂到底 100% 滿屏並以 `clamp()` 自適應放大手牌與中央四家出牌區（`1280×800` 下 0px 溢出且手牌可達 92px 寬）。
   2. **四家方位一致標示**：`locales.js` 補齊 18 語系 `south`/`west`/`north`/`east`/`you`/`seatYou`/`viewResult`；`app.js` `seatName()` 統一在單人／同機／P2P／觀戰下標示方位（如「南家（你）」/`South (You)` 對齊西／北／東），涵蓋牌桌座位、計分板、斷門追蹤、得牌表、對局紀錄、結算明細與分享戰報，並放大 `.seat-name` 寬度防截字。

@@ -100,6 +100,8 @@ async function openTab(targetUrl) {
   await c.ready;
   await c.send('Runtime.enable');
   await c.send('Page.enable');
+  await c.send('Browser.setDownloadBehavior', { behavior: 'deny' }).catch(() => {});
+  await c.send('Page.setDownloadBehavior', { behavior: 'deny' }).catch(() => {});
   return { client: c, id: info.id };
 }
 
@@ -213,6 +215,47 @@ try {
   assert.equal(trk.takenSeats, 4);
   assert.equal(trk.pigHighlight, 1);
   assert.equal(trk.heartHighlight, 13);
+
+  // Verify R163 shell swatches + dark-mode tracker separation + #language in Help + Online Lobby in Mode menu + resizer
+  await desk.client.eval(`document.getElementById('help').click()`);
+  await wait(120);
+  const darkCheck = await desk.client.eval(`(() => {
+    document.querySelector('#helpShellSwatches [data-swatch="pineDark"]').click();
+    const cs = getComputedStyle(document.documentElement);
+    const cellBg = getComputedStyle(document.querySelector('#deckMatrix .dm-cell.unseen')).backgroundColor;
+    const cardBg = document.querySelector('#playerHand svg.pcard-svg rect')?.getAttribute('fill');
+    return {
+      shell: document.documentElement.dataset.shell,
+      tone: document.documentElement.dataset.themeTone,
+      bg: cs.getPropertyValue('--bg').trim(),
+      suitRed: cs.getPropertyValue('--suit-red').trim(),
+      cellBg,
+      cardBg,
+      langInHelp: !!document.querySelector('#helpDialog #language'),
+      resizerOk: getComputedStyle(document.getElementById('sideResizer')).display !== 'none'
+    };
+  })()`);
+  assert.equal(darkCheck.shell, 'pineDark');
+  assert.equal(darkCheck.tone, 'dark');
+  assert.equal(darkCheck.bg, '#17211d');
+  assert.equal(darkCheck.suitRed, '#ff8c82');
+  assert.notEqual(darkCheck.cellBg, 'rgb(255, 255, 255)', 'Dark mode tracker unseen cell must not stay white');
+  assert.equal(darkCheck.cardBg, '#fbfaf6', 'Playing card face must stay high-contrast light');
+  assert.equal(darkCheck.langInHelp, true, '#language must be inside #helpDialog');
+  assert.equal(darkCheck.resizerOk, true, 'Desktop sidebar resizer must be visible');
+  await desk.client.eval(`document.querySelector('#helpShellSwatches [data-swatch="warm"]').click(); document.getElementById('helpDialog').close();`);
+  const lobbyCheck = await desk.client.eval(`(() => {
+    const homeP2P = [...document.querySelectorAll('.topbar button, .side-toolbar button')].some(b => /p2p|連線/i.test(b.textContent || ''));
+    document.getElementById('modeBtn').click();
+    const title = document.querySelector('#p2pLobbyBox .p2p-lobby-title')?.textContent || '';
+    document.querySelector('#modeSegRow [data-mode="p2p"]').click();
+    const vis = !document.getElementById('p2pLobbyBox').hidden;
+    document.getElementById('modeDialog').close();
+    return { homeP2P, title, vis };
+  })()`);
+  assert.equal(lobbyCheck.homeP2P, false);
+  assert.ok(lobbyCheck.title.includes('連線大廳'));
+  assert.equal(lobbyCheck.vis, true);
 
   // Switch preset to Taiwan Gong Zhu & verify goat + transformer highlights + no duplicate skipExpose button!
   await desk.client.eval(`window.HeartsApp.setRulesPreset('gongzhu')`);
