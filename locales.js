@@ -290,7 +290,8 @@ const messages = {
     "shellPineDark": "Pine Ink",
     "shellWalnut": "Walnut Dark",
     "shellCustom": "Custom color",
-    "langLabel": "Language"
+    "langLabel": "Language",
+    "feedback": "Report issue / suggestion / wish"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -581,7 +582,8 @@ const messages = {
     "shellPineDark": "松林深墨",
     "shellWalnut": "胡桃暗木",
     "shellCustom": "自訂色票",
-    "langLabel": "語言"
+    "langLabel": "語言",
+    "feedback": "回報問題／建議／敲碗"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -872,7 +874,8 @@ const messages = {
     "shellPineDark": "松林深墨",
     "shellWalnut": "胡桃暗木",
     "shellCustom": "自定义色板",
-    "langLabel": "语言"
+    "langLabel": "语言",
+    "feedback": "反馈问题／建议／许愿"
   },
   "ja": {
     "name": "日本語",
@@ -1163,7 +1166,8 @@ const messages = {
     "shellPineDark": "パインインク",
     "shellWalnut": "ウォールナット暗木",
     "shellCustom": "カスタム色",
-    "langLabel": "言語"
+    "langLabel": "言語",
+    "feedback": "不具合報告・ご提案・リクエスト"
   },
   "ko": {
     "name": "한국어",
@@ -1454,7 +1458,8 @@ const messages = {
     "shellPineDark": "파인 잉크",
     "shellWalnut": "월넛 다크",
     "shellCustom": "사용자 지정 색상",
-    "langLabel": "언어"
+    "langLabel": "언어",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청"
   },
   "es": {
     "name": "Español",
@@ -1745,7 +1750,8 @@ const messages = {
     "shellPineDark": "Tinta pino",
     "shellWalnut": "Nogal oscuro",
     "shellCustom": "Color personalizado",
-    "langLabel": "Idioma"
+    "langLabel": "Idioma",
+    "feedback": "Reportar problema / sugerencia / idea"
   },
   "pt": {
     "name": "Português",
@@ -2036,7 +2042,8 @@ const messages = {
     "shellPineDark": "Tinta pinho",
     "shellWalnut": "Nogueira escura",
     "shellCustom": "Cor personalizada",
-    "langLabel": "Idioma"
+    "langLabel": "Idioma",
+    "feedback": "Relatar problema / sugestão / ideia"
   },
   "fr": {
     "name": "Français",
@@ -2327,7 +2334,8 @@ const messages = {
     "shellPineDark": "Encre pin",
     "shellWalnut": "Noyer sombre",
     "shellCustom": "Couleur personnalisée",
-    "langLabel": "Langue"
+    "langLabel": "Langue",
+    "feedback": "Signaler un bug / suggestion / idée"
   },
   "de": {
     "name": "Deutsch",
@@ -2618,7 +2626,8 @@ const messages = {
     "shellPineDark": "Kieferntinte",
     "shellWalnut": "Walnuss Dunkel",
     "shellCustom": "Eigene Farbe",
-    "langLabel": "Sprache"
+    "langLabel": "Sprache",
+    "feedback": "Problem melden / Vorschlag / Wunsch"
   },
   "it": {
     "name": "Italiano",
@@ -2909,7 +2918,8 @@ const messages = {
     "shellPineDark": "Inchiostro pino",
     "shellWalnut": "Noce scuro",
     "shellCustom": "Colore personalizzato",
-    "langLabel": "Lingua"
+    "langLabel": "Lingua",
+    "feedback": "Segnala problema / suggerimento / idea"
   },
   "ru": {
     "name": "Русский",
@@ -3200,7 +3210,8 @@ const messages = {
     "shellPineDark": "Хвойная тьма",
     "shellWalnut": "Тёмный орех",
     "shellCustom": "Свой цвет",
-    "langLabel": "Язык"
+    "langLabel": "Язык",
+    "feedback": "Сообщить о проблеме / идея / пожелание"
   },
   "tr": {
     "name": "Türkçe",
@@ -3491,7 +3502,8 @@ const messages = {
     "shellPineDark": "Çam Mürekkebi",
     "shellWalnut": "Koyu Ceviz",
     "shellCustom": "Özel renk",
-    "langLabel": "Dil"
+    "langLabel": "Dil",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği"
   },
   "ar": {
     "name": "العربية",
@@ -3782,7 +3794,8 @@ const messages = {
     "shellPineDark": "حبر الصنوبر",
     "shellWalnut": "جوز داكن",
     "shellCustom": "لون مخصص",
-    "langLabel": "اللغة"
+    "langLabel": "اللغة",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية"
   },
   "hi": {
     "name": "हिन्दी",
@@ -4073,7 +4086,8 @@ const messages = {
     "shellPineDark": "पाइन इंक",
     "shellWalnut": "डार्क वॉलनट",
     "shellCustom": "कस्टम रंग",
-    "langLabel": "भाषा"
+    "langLabel": "भाषा",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध"
   },
   "bn": {
     "name": "বাংলা",
@@ -4364,7 +4378,8 @@ const messages = {
     "shellPineDark": "পাইন ইঙ্ক",
     "shellWalnut": "ডার্ক ওয়ালনাট",
     "shellCustom": "কাস্টম রং",
-    "langLabel": "ভাষা"
+    "langLabel": "ভাষা",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -4655,7 +4670,8 @@ const messages = {
     "shellPineDark": "Tinta Pinus",
     "shellWalnut": "Kenari Gelap",
     "shellCustom": "Warna kustom",
-    "langLabel": "Bahasa"
+    "langLabel": "Bahasa",
+    "feedback": "Laporkan masalah / saran / ide aplikasi"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -4946,7 +4962,8 @@ const messages = {
     "shellPineDark": "Mực thông",
     "shellWalnut": "Óc chó tối",
     "shellCustom": "Màu tùy chỉnh",
-    "langLabel": "Ngôn ngữ"
+    "langLabel": "Ngôn ngữ",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng"
   },
   "th": {
     "name": "ไทย",
@@ -5237,7 +5254,8 @@ const messages = {
     "shellPineDark": "หมึกสน",
     "shellWalnut": "วอลนัตเข้ม",
     "shellCustom": "สีกำหนดเอง",
-    "langLabel": "ภาษา"
+    "langLabel": "ภาษา",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่"
   }
 };
 function detectLanguage(preferred, fallback) {
