@@ -1146,7 +1146,8 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
 @media (prefers-reduced-motion: reduce) {
   .card-btn, .seat-chip { transition: none !important; }
 }
-</style>
+
+.table-felt[data-ai-waiting="1"] { cursor: pointer; }</style>
 </head>
 <body>
   <div class="app-shell">
@@ -1155,7 +1156,7 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
       <div class="brand-row">
         <h1 id="appTitle" class="app-title" data-text="appTitle">Hearts Classic</h1>
         <span id="modeBadge" class="mode-badge" data-text="modeSolo">Solo vs AI</span>
-        <span id="version" class="version-tag" dir="ltr">v004 by TaiOne</span>
+        <span id="version" class="version-tag" dir="ltr">v006 by TaiOne</span>
       </div>
       <div class="top-controls">
         <select id="levelSelect" class="ctrl-select level-select" aria-label="AI Difficulty"></select>
@@ -1570,6 +1571,13 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
               <option value="dark" data-text="feltDark">Low-Glare Dark</option>
             </select>
           </label>
+          <label class="field-check"><span data-text="aiSpeed">AI speed</span>
+            <select id="helpAiSpeedSelect" class="ctrl-select">
+              <option value="slow" data-text="speedSlow">Slow (1.4s)</option>
+              <option value="normal" data-text="speedNormal">Normal (0.9s)</option>
+              <option value="fast" data-text="speedFast">Fast (0.45s)</option>
+            </select>
+          </label>
           <label class="switch-row"><input id="helpFourColor" type="checkbox"><span data-text="fourColor">4-Color suits (colorblind-friendly)</span></label>
         </div>
         <div class="shell-theme-group">
@@ -1644,7 +1652,7 @@ SOFTWARE.</pre></details>
   <!-- Non-shifting Top-Layer Manual Popover Toast -->
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v005';
+const RELEASE = 'v006';
 </script>
 <script>
 'use strict';
@@ -1840,6 +1848,10 @@ const messages = {
     "feltLinen": "Warm Linen",
     "feltNavy": "Deep Navy",
     "feltDark": "Low-Glare Dark",
+    "aiSpeed": "AI speed",
+    "speedSlow": "Slow (1.4s)",
+    "speedNormal": "Normal (0.9s)",
+    "speedFast": "Fast (0.45s)",
     "fourColor": "4-Color suits (colorblind-friendly)",
     "applyStart": "Apply & Start",
     "cancel": "Cancel",
@@ -2132,6 +2144,10 @@ const messages = {
     "feltLinen": "暖麻米",
     "feltNavy": "深海軍藍",
     "feltDark": "暗色護眼",
+    "aiSpeed": "電腦出牌速度",
+    "speedSlow": "慢（1.4秒）",
+    "speedNormal": "適中（0.9秒）",
+    "speedFast": "快（0.45秒）",
     "fourColor": "四色花色（色盲友善）",
     "applyStart": "套用並開局",
     "cancel": "取消",
@@ -2424,6 +2440,10 @@ const messages = {
     "feltLinen": "暖麻米",
     "feltNavy": "深海军蓝",
     "feltDark": "暗色护眼",
+    "aiSpeed": "电脑出牌速度",
+    "speedSlow": "慢（1.4秒）",
+    "speedNormal": "适中（0.9秒）",
+    "speedFast": "快（0.45秒）",
     "fourColor": "四色花色（色盲友好）",
     "applyStart": "应用并开局",
     "cancel": "取消",
@@ -2716,6 +2736,10 @@ const messages = {
     "feltLinen": "Warm Linen",
     "feltNavy": "Deep Navy",
     "feltDark": "Low-Glare Dark",
+    "aiSpeed": "AIのテンポ",
+    "speedSlow": "ゆっくり (1.4秒)",
+    "speedNormal": "ふつう (0.9秒)",
+    "speedFast": "はやい (0.45秒)",
     "fourColor": "4-Color suits (colorblind-friendly)",
     "applyStart": "Apply & Start",
     "cancel": "Cancel",
@@ -3008,6 +3032,10 @@ const messages = {
     "feltLinen": "Warm Linen",
     "feltNavy": "Deep Navy",
     "feltDark": "Low-Glare Dark",
+    "aiSpeed": "AI 속도",
+    "speedSlow": "느림 (1.4초)",
+    "speedNormal": "보통 (0.9초)",
+    "speedFast": "빠름 (0.45초)",
     "fourColor": "4-Color suits (colorblind-friendly)",
     "applyStart": "Apply & Start",
     "cancel": "Cancel",
@@ -3300,6 +3328,10 @@ const messages = {
     "feltLinen": "Warm Linen",
     "feltNavy": "Deep Navy",
     "feltDark": "Low-Glare Dark",
+    "aiSpeed": "Velocidad de IA",
+    "speedSlow": "Lenta (1,4 s)",
+    "speedNormal": "Normal (0,9 s)",
+    "speedFast": "Rápida (0,45 s)",
     "fourColor": "4-Color suits (colorblind-friendly)",
     "applyStart": "Apply & Start",
     "cancel": "Cancel",
@@ -3592,6 +3624,10 @@ const messages = {
     "feltLinen": "Warm Linen",
     "feltNavy": "Deep Navy",
     "feltDark": "Low-Glare Dark",
+    "aiSpeed": "Velocidade da IA",
+    "speedSlow": "Lenta (1,4 s)",
+    "speedNormal": "Normal (0,9 s)",
+    "speedFast": "Rápida (0,45 s)",
     "fourColor": "4-Color suits (colorblind-friendly)",
     "applyStart": "Apply & Start",
     "cancel": "Cancel",
@@ -3884,6 +3920,10 @@ const messages = {
     "feltLinen": "Warm Linen",
     "feltNavy": "Deep Navy",
     "feltDark": "Low-Glare Dark",
+    "aiSpeed": "Vitesse de l’IA",
+    "speedSlow": "Lente (1,4 s)",
+    "speedNormal": "Normale (0,9 s)",
+    "speedFast": "Rapide (0,45 s)",
     "fourColor": "4-Color suits (colorblind-friendly)",
     "applyStart": "Apply & Start",
     "cancel": "Cancel",
@@ -4176,6 +4216,10 @@ const messages = {
     "feltLinen": "Warm Linen",
     "feltNavy": "Deep Navy",
     "feltDark": "Low-Glare Dark",
+    "aiSpeed": "KI-Tempo",
+    "speedSlow": "Langsam (1,4 s)",
+    "speedNormal": "Normal (0,9 s)",
+    "speedFast": "Schnell (0,45 s)",
     "fourColor": "4-Color suits (colorblind-friendly)",
     "applyStart": "Apply & Start",
     "cancel": "Cancel",
@@ -4468,6 +4512,10 @@ const messages = {
     "feltLinen": "Warm Linen",
     "feltNavy": "Deep Navy",
     "feltDark": "Low-Glare Dark",
+    "aiSpeed": "Velocità IA",
+    "speedSlow": "Lenta (1,4 s)",
+    "speedNormal": "Normale (0,9 s)",
+    "speedFast": "Veloce (0,45 s)",
     "fourColor": "4-Color suits (colorblind-friendly)",
     "applyStart": "Apply & Start",
     "cancel": "Cancel",
@@ -4760,6 +4808,10 @@ const messages = {
     "feltLinen": "Warm Linen",
     "feltNavy": "Deep Navy",
     "feltDark": "Low-Glare Dark",
+    "aiSpeed": "Скорость ИИ",
+    "speedSlow": "Медленно (1,4 с)",
+    "speedNormal": "Обычно (0,9 с)",
+    "speedFast": "Быстро (0,45 с)",
     "fourColor": "4-Color suits (colorblind-friendly)",
     "applyStart": "Apply & Start",
     "cancel": "Cancel",
@@ -5052,6 +5104,10 @@ const messages = {
     "feltLinen": "Warm Linen",
     "feltNavy": "Deep Navy",
     "feltDark": "Low-Glare Dark",
+    "aiSpeed": "YZ hızı",
+    "speedSlow": "Yavaş (1,4 sn)",
+    "speedNormal": "Normal (0,9 sn)",
+    "speedFast": "Hızlı (0,45 sn)",
     "fourColor": "4-Color suits (colorblind-friendly)",
     "applyStart": "Apply & Start",
     "cancel": "Cancel",
@@ -5344,6 +5400,10 @@ const messages = {
     "feltLinen": "Warm Linen",
     "feltNavy": "Deep Navy",
     "feltDark": "Low-Glare Dark",
+    "aiSpeed": "سرعة الذكاء الاصطناعي",
+    "speedSlow": "بطيء (1.4 ث)",
+    "speedNormal": "متوسط (0.9 ث)",
+    "speedFast": "سريع (0.45 ث)",
     "fourColor": "4-Color suits (colorblind-friendly)",
     "applyStart": "Apply & Start",
     "cancel": "Cancel",
@@ -5636,6 +5696,10 @@ const messages = {
     "feltLinen": "Warm Linen",
     "feltNavy": "Deep Navy",
     "feltDark": "Low-Glare Dark",
+    "aiSpeed": "AI गति",
+    "speedSlow": "धीमी (1.4s)",
+    "speedNormal": "सामान्य (0.9s)",
+    "speedFast": "तेज़ (0.45s)",
     "fourColor": "4-Color suits (colorblind-friendly)",
     "applyStart": "Apply & Start",
     "cancel": "Cancel",
@@ -5928,6 +5992,10 @@ const messages = {
     "feltLinen": "Warm Linen",
     "feltNavy": "Deep Navy",
     "feltDark": "Low-Glare Dark",
+    "aiSpeed": "AI গতি",
+    "speedSlow": "ধীর (1.4s)",
+    "speedNormal": "স্বাভাবিক (0.9s)",
+    "speedFast": "দ্রুত (0.45s)",
     "fourColor": "4-Color suits (colorblind-friendly)",
     "applyStart": "Apply & Start",
     "cancel": "Cancel",
@@ -6220,6 +6288,10 @@ const messages = {
     "feltLinen": "Warm Linen",
     "feltNavy": "Deep Navy",
     "feltDark": "Low-Glare Dark",
+    "aiSpeed": "Kecepatan AI",
+    "speedSlow": "Lambat (1,4 dtk)",
+    "speedNormal": "Normal (0,9 dtk)",
+    "speedFast": "Cepat (0,45 dtk)",
     "fourColor": "4-Color suits (colorblind-friendly)",
     "applyStart": "Apply & Start",
     "cancel": "Cancel",
@@ -6512,6 +6584,10 @@ const messages = {
     "feltLinen": "Warm Linen",
     "feltNavy": "Deep Navy",
     "feltDark": "Low-Glare Dark",
+    "aiSpeed": "Tốc độ AI",
+    "speedSlow": "Chậm (1,4g)",
+    "speedNormal": "Vừa (0,9g)",
+    "speedFast": "Nhanh (0,45g)",
     "fourColor": "4-Color suits (colorblind-friendly)",
     "applyStart": "Apply & Start",
     "cancel": "Cancel",
@@ -6804,6 +6880,10 @@ const messages = {
     "feltLinen": "Warm Linen",
     "feltNavy": "Deep Navy",
     "feltDark": "Low-Glare Dark",
+    "aiSpeed": "ความเร็ว AI",
+    "speedSlow": "ช้า (1.4 วิ)",
+    "speedNormal": "ปกติ (0.9 วิ)",
+    "speedFast": "เร็ว (0.45 วิ)",
     "fourColor": "4-Color suits (colorblind-friendly)",
     "applyStart": "Apply & Start",
     "cancel": "Cancel",
@@ -10406,6 +10486,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     if (fs2) fs2.value = prefs.felt;
     const fc2 = document.getElementById('helpFourColor');
     if (fc2) fc2.checked = Boolean(prefs.fourColor);
+    const sp2 = document.getElementById('helpAiSpeedSelect');
+    if (sp2) sp2.value = prefs.aiSpeed || 'normal';
     applyShellTheme();
     applySideWidth(prefs.sideWidth);
   }
@@ -10892,11 +10974,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
         }
       }
       renderAll();
-      const delay = state.mode === 'puzzle' && state.phase === 'ended' ? 180 : 650;
+      const delay = state.mode === 'puzzle' && state.phase === 'ended' ? 180 : currentSpeedTiming().hold;
       const holdEpoch = aiEpoch;
       const holdRoundId = state.roundId;
-      trickHoldTimer = setTimeout(() => {
+      const finishHold = () => {
         trickHoldTimer = null;
+        trickHoldRun = null;
+        setAiWaitingFlag(false);
         if (holdEpoch !== aiEpoch || !state || state.roundId !== holdRoundId) return;
         lastCompletedTrick = null;
         if (state.phase === 'playing' && prefs.mode === 'local' && humanSeatsCount() >= 2 && seatIsHuman(state.turn)) {
@@ -10905,7 +10989,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
           renderAll();
           scheduleAiIfNeeded();
         }
-      }, delay);
+      };
+      trickHoldRun = finishHold;
+      setAiWaitingFlag(true);
+      trickHoldTimer = setTimeout(finishHold, delay);
       return true;
     }
 
@@ -10916,6 +11003,44 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
       scheduleAiIfNeeded();
     }
     return true;
+  }
+
+  let aiPendingRun = null;
+  let trickHoldRun = null;
+  const AI_SPEED_MS = {
+    slow:   { play: 1400, hold: 1300 },
+    normal: { play: 900,  hold: 1000 },
+    fast:   { play: 450,  hold: 900  }
+  };
+  function currentSpeedTiming() {
+    return AI_SPEED_MS[prefs.aiSpeed] || AI_SPEED_MS.normal;
+  }
+  function setAiWaitingFlag(waiting) {
+    const felt = document.querySelector('.table-felt');
+    if (!felt) return;
+    if (waiting) felt.dataset.aiWaiting = '1';
+    else delete felt.dataset.aiWaiting;
+  }
+  function flushPendingPacing() {
+    if (trickHoldTimer && trickHoldRun) {
+      const fn = trickHoldRun;
+      clearTimeout(trickHoldTimer);
+      trickHoldTimer = null;
+      trickHoldRun = null;
+      setAiWaitingFlag(false);
+      fn();
+      return true;
+    }
+    if (aiTimer && aiPendingRun) {
+      const fn = aiPendingRun;
+      clearTimeout(aiTimer);
+      aiTimer = null;
+      aiPendingRun = null;
+      setAiWaitingFlag(false);
+      fn();
+      return true;
+    }
+    return false;
   }
 
   function scheduleAiIfNeeded() {
@@ -10979,8 +11104,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
       const turn = state.turn;
       if (seatIsHuman(turn)) return;
       if (p2p && p2pSeatPeers[turn]) return; // waiting for remote human
-      aiTimer = setTimeout(() => {
+      const runMove = () => {
         aiTimer = null;
+        aiPendingRun = null;
+        setAiWaitingFlag(false);
         if (scheduledEpoch !== aiEpoch || !state || state.roundId !== scheduledRoundId || state.phase !== 'playing' || state.turn !== turn) return;
         if (seatIsHuman(turn) || (p2p && p2pSeatPeers[turn])) return;
         // STRICT ZERO-PEEKING: AI receives ONLY createVisibleState(state, turn)!
@@ -10988,7 +11115,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
         const card = AI.choosePlay(vis, seatAiLevel(turn));
         if (p2p && p2p.isHost) p2p.broadcast({ type: 'play', seat: turn, card, roundId: state.roundId });
         applyPlayStep(turn, card, false);
-      }, 260);
+      };
+      aiPendingRun = runMove;
+      setAiWaitingFlag(true);
+      aiTimer = setTimeout(runMove, currentSpeedTiming().play);
     }
   }
 
@@ -12505,6 +12635,20 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { messages
     document.getElementById('helpFeltSelect').addEventListener('change', ev => {
       prefs.felt = ev.target.value; savePrefs(); applyAppearance();
     });
+    const spSel = document.getElementById('helpAiSpeedSelect');
+    if (spSel) {
+      spSel.addEventListener('change', ev => {
+        prefs.aiSpeed = ev.target.value;
+        savePrefs();
+      });
+    }
+    const feltArea = document.querySelector('.table-felt');
+    if (feltArea) {
+      feltArea.addEventListener('click', ev => {
+        if (ev.target.closest('button, a, select, input, .player-hand, .round-result')) return;
+        flushPendingPacing();
+      });
+    }
     document.getElementById('helpFourColor').addEventListener('change', ev => {
       prefs.fourColor = ev.target.checked; savePrefs(); renderAll();
     });

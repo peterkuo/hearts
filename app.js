@@ -305,6 +305,8 @@
     if (fs2) fs2.value = prefs.felt;
     const fc2 = document.getElementById('helpFourColor');
     if (fc2) fc2.checked = Boolean(prefs.fourColor);
+    const sp2 = document.getElementById('helpAiSpeedSelect');
+    if (sp2) sp2.value = prefs.aiSpeed || 'normal';
     applyShellTheme();
     applySideWidth(prefs.sideWidth);
   }
@@ -791,11 +793,13 @@
         }
       }
       renderAll();
-      const delay = state.mode === 'puzzle' && state.phase === 'ended' ? 180 : 650;
+      const delay = state.mode === 'puzzle' && state.phase === 'ended' ? 180 : currentSpeedTiming().hold;
       const holdEpoch = aiEpoch;
       const holdRoundId = state.roundId;
-      trickHoldTimer = setTimeout(() => {
+      const finishHold = () => {
         trickHoldTimer = null;
+        trickHoldRun = null;
+        setAiWaitingFlag(false);
         if (holdEpoch !== aiEpoch || !state || state.roundId !== holdRoundId) return;
         lastCompletedTrick = null;
         if (state.phase === 'playing' && prefs.mode === 'local' && humanSeatsCount() >= 2 && seatIsHuman(state.turn)) {
@@ -804,7 +808,10 @@
           renderAll();
           scheduleAiIfNeeded();
         }
-      }, delay);
+      };
+      trickHoldRun = finishHold;
+      setAiWaitingFlag(true);
+      trickHoldTimer = setTimeout(finishHold, delay);
       return true;
     }
 
@@ -815,6 +822,44 @@
       scheduleAiIfNeeded();
     }
     return true;
+  }
+
+  let aiPendingRun = null;
+  let trickHoldRun = null;
+  const AI_SPEED_MS = {
+    slow:   { play: 1400, hold: 1300 },
+    normal: { play: 900,  hold: 1000 },
+    fast:   { play: 450,  hold: 900  }
+  };
+  function currentSpeedTiming() {
+    return AI_SPEED_MS[prefs.aiSpeed] || AI_SPEED_MS.normal;
+  }
+  function setAiWaitingFlag(waiting) {
+    const felt = document.querySelector('.table-felt');
+    if (!felt) return;
+    if (waiting) felt.dataset.aiWaiting = '1';
+    else delete felt.dataset.aiWaiting;
+  }
+  function flushPendingPacing() {
+    if (trickHoldTimer && trickHoldRun) {
+      const fn = trickHoldRun;
+      clearTimeout(trickHoldTimer);
+      trickHoldTimer = null;
+      trickHoldRun = null;
+      setAiWaitingFlag(false);
+      fn();
+      return true;
+    }
+    if (aiTimer && aiPendingRun) {
+      const fn = aiPendingRun;
+      clearTimeout(aiTimer);
+      aiTimer = null;
+      aiPendingRun = null;
+      setAiWaitingFlag(false);
+      fn();
+      return true;
+    }
+    return false;
   }
 
   function scheduleAiIfNeeded() {
@@ -878,8 +923,10 @@
       const turn = state.turn;
       if (seatIsHuman(turn)) return;
       if (p2p && p2pSeatPeers[turn]) return; // waiting for remote human
-      aiTimer = setTimeout(() => {
+      const runMove = () => {
         aiTimer = null;
+        aiPendingRun = null;
+        setAiWaitingFlag(false);
         if (scheduledEpoch !== aiEpoch || !state || state.roundId !== scheduledRoundId || state.phase !== 'playing' || state.turn !== turn) return;
         if (seatIsHuman(turn) || (p2p && p2pSeatPeers[turn])) return;
         // STRICT ZERO-PEEKING: AI receives ONLY createVisibleState(state, turn)!
@@ -887,7 +934,10 @@
         const card = AI.choosePlay(vis, seatAiLevel(turn));
         if (p2p && p2p.isHost) p2p.broadcast({ type: 'play', seat: turn, card, roundId: state.roundId });
         applyPlayStep(turn, card, false);
-      }, 260);
+      };
+      aiPendingRun = runMove;
+      setAiWaitingFlag(true);
+      aiTimer = setTimeout(runMove, currentSpeedTiming().play);
     }
   }
 
@@ -2404,6 +2454,20 @@
     document.getElementById('helpFeltSelect').addEventListener('change', ev => {
       prefs.felt = ev.target.value; savePrefs(); applyAppearance();
     });
+    const spSel = document.getElementById('helpAiSpeedSelect');
+    if (spSel) {
+      spSel.addEventListener('change', ev => {
+        prefs.aiSpeed = ev.target.value;
+        savePrefs();
+      });
+    }
+    const feltArea = document.querySelector('.table-felt');
+    if (feltArea) {
+      feltArea.addEventListener('click', ev => {
+        if (ev.target.closest('button, a, select, input, .player-hand, .round-result')) return;
+        flushPendingPacing();
+      });
+    }
     document.getElementById('helpFourColor').addEventListener('change', ev => {
       prefs.fourColor = ev.target.checked; savePrefs(); renderAll();
     });

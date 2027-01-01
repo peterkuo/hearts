@@ -342,8 +342,10 @@ try {
     if (st.phase === 'ended') break;
     if (st.turn === 0 && st.legal.length > 0) {
       await desk.client.eval(`(() => { const st = window.HeartsApp.getState(); const btn = document.querySelector('#playerHand .card-btn[data-card="' + st.legal[0] + '"]'); if (btn) { btn.click(); document.getElementById('actionBtn').click(); } })()`);
+    } else {
+      await desk.client.eval(`document.querySelector('.table-felt')?.click()`);
     }
-    await wait(350);
+    await wait(250);
   }
   await wait(300);
   const resInfo = await desk.client.eval(`(() => ({

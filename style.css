@@ -1132,3 +1132,5 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
 @media (prefers-reduced-motion: reduce) {
   .card-btn, .seat-chip { transition: none !important; }
 }
+
+.table-felt[data-ai-waiting="1"] { cursor: pointer; }
